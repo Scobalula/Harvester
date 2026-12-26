@@ -8,6 +8,7 @@ If something is not obvious, then ask the user with a question.
 
 If writing README documentation, keep it dead simple, no sales pitches, etc.
 
+- **Regex.** Regex is not a replacement for faithful parsing. Using it is a hack that can fail on anything outside of your test suite.
 - **Keep neighbouring code consistent.** For example - if you put brackets around if body, do same for else, even if else is 1 line.
 - **Assume word-wrap is enabled.** Keep statements, assignments, method calls, arguments, parameters, conditions, and expressions on one physical line. Split them only when there is a genuine readability reason. Object initializers are the exception and may span multiple lines.
 - **Use whitespace deliberately.** Separate logical sections with blank lines, and keep closely related operations together. Do not squash unrelated code together.
