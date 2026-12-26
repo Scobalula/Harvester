@@ -36,6 +36,7 @@ public sealed class AssetResolver
         var sources      = new AssetSources(_sdk, _project);
         var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
         var dependencies = new FileDependencies(_sdk, _project, sources, database);
+        var models       = new ModelReferences(sources, database);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
@@ -47,6 +48,7 @@ public sealed class AssetResolver
         var references     = new List<AssetReference>();
         var fileReferences = new List<FileReference>();
         var fileTargets    = new Dictionary<Asset, List<Asset>>();
+        var modelTargets   = new Dictionary<long, List<Asset>>();
         var files          = new List<SourceFile>();
         var missingSources = new List<SourceFile>();
         var pending        = new Queue<Asset>();
@@ -92,21 +94,10 @@ public sealed class AssetResolver
                     {
                         int firstReference = fileReferences.Count;
                         ReadFiles(dependencies, file, files, fileReferences);
-                        for (int i = firstReference; i < fileReferences.Count; i++)
+                        var targets = QueueFileReferences(asset, pending, fileReferences, firstReference);
+                        if (targets.Count > 0)
                         {
-                            var reference = fileReferences[i];
-                            if (!reference.IsOptional)
-                            {
-                                if (!fileTargets.TryGetValue(asset, out var targets))
-                                {
-                                    targets = [];
-                                    fileTargets.Add(asset, targets);
-                                }
-
-                                targets.Add(reference.Target);
-                            }
-
-                            pending.Enqueue(reference.Target);
+                            fileTargets.Add(asset, targets);
                         }
                     }
 
@@ -124,8 +115,23 @@ public sealed class AssetResolver
                 foreach (var definition in WithParents(database, entry, entries))
                 {
                     var owner = definition.Id == entry.Id ? asset : new Asset(definition.Gdf, definition.Name);
-                    files.AddRange(sources.Read(owner, definition));
-                    foreach (var reference in fields.Read(definition))
+                    bool useDeclaredMaterials = false;
+                    if (definition.Gdf == "xmodel")
+                    {
+                        int firstReference = fileReferences.Count;
+                        useDeclaredMaterials = !models.Read(owner, definition, files, fileReferences);
+                        var targets = QueueFileReferences(owner, pending, fileReferences, firstReference);
+                        if (targets.Count > 0)
+                        {
+                            modelTargets.Add(definition.Id, targets);
+                        }
+                    }
+                    else
+                    {
+                        files.AddRange(sources.Read(owner, definition));
+                    }
+
+                    foreach (var reference in fields.Read(definition, useDeclaredMaterials))
                     {
                         references.Add(reference);
                         pending.Enqueue(reference.Target);
@@ -134,7 +140,7 @@ public sealed class AssetResolver
             }
         }
 
-        var required = RequiredAssets(roots, fileTargets, entryIds, entries, references);
+        var required = RequiredAssets(roots, fileTargets, modelTargets, entryIds, entries, references);
         var optional = missing.Except(required).ToHashSet();
         missing.ExceptWith(optional);
         foreach (var file in missingSources)
@@ -155,7 +161,24 @@ public sealed class AssetResolver
         };
     }
 
-    private static HashSet<Asset> RequiredAssets(HashSet<Asset> roots, Dictionary<Asset, List<Asset>> fileTargets, Dictionary<Asset, long> entryIds, Dictionary<long, GdtEntry> entries, List<AssetReference> references)
+    private static List<Asset> QueueFileReferences(Asset owner, Queue<Asset> pending, List<FileReference> references, int start)
+    {
+        var required = new List<Asset>();
+        for (int i = start; i < references.Count; i++)
+        {
+            var reference = references[i] with { Owner = owner };
+            references[i] = reference;
+            pending.Enqueue(reference.Target);
+            if (!reference.IsOptional)
+            {
+                required.Add(reference.Target);
+            }
+        }
+
+        return required;
+    }
+
+    private static HashSet<Asset> RequiredAssets(HashSet<Asset> roots, Dictionary<Asset, List<Asset>> fileTargets, Dictionary<long, List<Asset>> modelTargets, Dictionary<Asset, long> entryIds, Dictionary<long, GdtEntry> entries, List<AssetReference> references)
     {
         var gdtTargets = references.ToLookup(reference => reference.EntryId);
         var visitedEntries = new HashSet<long>();
@@ -184,6 +207,14 @@ public sealed class AssetResolver
             while (visitedEntries.Add(id))
             {
                 var entry = entries[id];
+                if (modelTargets.TryGetValue(id, out var materials))
+                {
+                    foreach (var material in materials)
+                    {
+                        pending.Enqueue(material);
+                    }
+                }
+
                 foreach (var reference in gdtTargets[id])
                 {
                     string type = reference.Target.Type;

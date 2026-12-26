@@ -25,9 +25,9 @@ function Test-Resolution {
 }
 
 Test-Resolution -Requests 'xmodel,SKYBOX_DEFAULT_DAY', 'xmodel,skybox_default_day' -Expected @(
-    '  skinOverride -> material,mc/mtl_skybox_default_day'
+    '  filename -> material,mc/mtl_skybox_default_day'
     '  colorMap -> image,skybox_default_day_ft'
-    'Pending parse xmodel,skybox_default_day *\t6_skybox.xmodel_bin'
+    'Source xmodel,skybox_default_day *\t6_skybox.xmodel_bin'
     'Source image,skybox_default_day_ft *\skybox_default_day_ll.exr'
     '3 definitions, 2 files, 0 ignored, 0 unresolved, 0 missing files, 0 warnings'
 )

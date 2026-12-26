@@ -7,4 +7,10 @@ namespace Harvester;
 /// <param name="Field">The field or row that declares the dependency.</param>
 /// <param name="Target">The referenced asset.</param>
 /// <param name="IsOptional">Whether the linker allows the target to be missing.</param>
-public sealed record FileReference(string Source, string Field, Asset Target, bool IsOptional);
+public sealed record FileReference(string Source, string Field, Asset Target, bool IsOptional)
+{
+    /// <summary>
+    /// The asset whose source file declares the reference.
+    /// </summary>
+    public Asset? Owner { get; init; }
+}

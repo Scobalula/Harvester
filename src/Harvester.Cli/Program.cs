@@ -71,7 +71,7 @@ try
     }
 
     int missingFiles = 0;
-    var fileReferences = result.FileReferences.ToLookup(reference => reference.Source, StringComparer.OrdinalIgnoreCase);
+    var fileReferences = result.FileReferences.ToLookup(reference => (reference.Owner, reference.Source));
     foreach (var file in result.Files)
     {
         string label = file.RequiresParsing ? "Pending parse" : "Source";
@@ -83,7 +83,7 @@ try
         else
         {
             Console.WriteLine($"{label} {file.Owner}  [{catalogue.Classify(file.Path)}] {file.Path}");
-            foreach (var reference in fileReferences[file.Path])
+            foreach (var reference in fileReferences[(file.Owner, file.Path)])
             {
                 Console.WriteLine($"  {reference.Field} -> {reference.Target}");
             }

@@ -8,7 +8,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
     private readonly MaterialTextures _textures = new(sdk);
     private readonly BundleReferences _bundles  = new(database);
 
-    public IEnumerable<AssetReference> Read(GdtEntry entry)
+    public IEnumerable<AssetReference> Read(GdtEntry entry, bool useDeclaredModelMaterials)
     {
         string type = GdtDatabase.WeaponTypes.Contains(entry.Gdf) ? "weapon" : entry.Gdf;
         foreach (var reference in ReadFields(entry, type))
@@ -32,7 +32,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
 
         IEnumerable<AssetReference> additional = type switch
         {
-            "xmodel" => ModelMaterials(entry),
+            "xmodel" when useDeclaredModelMaterials => ModelReferences.ReadDeclaredMaterials(entry),
             "lightdescription" => LightReferences(entry),
             "weaponcamo" => CamoMaterials(entry),
             "weaponcamotable" => CamoTables(entry),
@@ -171,50 +171,9 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
         }
     }
 
-    private static IEnumerable<AssetReference> ModelMaterials(GdtEntry entry)
-    {
-        var overrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string[] tokens = Tokens(entry.Text("skinOverride"));
-        if (tokens.Length % 2 != 0)
-        {
-            throw new InvalidDataException($"Incomplete skinOverride on xmodel '{entry.Name}'.");
-        }
-
-        for (int i = 0; i < tokens.Length; i += 2)
-        {
-            overrides[tokens[i]] = tokens[i + 1];
-        }
-
-        foreach (string material in Tokens(entry.Text("materials")))
-        {
-            if (!overrides.ContainsKey(material))
-            {
-                yield return new AssetReference(entry.Id, "materials", new Asset("material", "mc/" + material));
-            }
-        }
-
-        foreach (string material in overrides.Values)
-        {
-            yield return new AssetReference(entry.Id, "skinOverride", new Asset("material", "mc/" + material));
-        }
-    }
-
     private static bool HasMode(string value)
     {
         return value.Length >= 3 && value[^3..].ToLowerInvariant() is "_mp" or "_cp" or "_zm";
-    }
-
-    private static string[] Tokens(string value)
-    {
-        string text = value.Replace(@"\r", " ").Replace(@"\n", " ");
-        var tokens = new SourceTokens(text, "");
-        var values = new List<string>();
-        while (tokens.MoveNext())
-        {
-            values.Add(tokens.Value);
-        }
-
-        return values.ToArray();
     }
 
     private static Dictionary<string, Dictionary<string, string>> LoadTargets()

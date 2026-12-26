@@ -5,6 +5,7 @@ namespace Harvester;
 internal sealed class AssetSources(string sdk, string project)
 {
     private static readonly string[] LodFields = ["filename", "mediumLod", "lowLod", "lowestLod", "lod4File", "lod5File", "lod6File", "lod7File"];
+    private static readonly string[] CollisionLods = ["High", "Medium", "Low", "Lowest", "LOD4", "LOD5", "LOD6", "LOD7"];
 
     public LensFlareLibrary LensFlares { get; } = new(sdk);
 
@@ -82,8 +83,52 @@ internal sealed class AssetSources(string sdk, string project)
         foreach (string relative in Paths(entry))
         {
             string path = Path.GetFullPath(relative, sdk);
-            bool parse = entry.Gdf is "xmodel" or "xanim" or "xcam" or "sanim";
+            bool parse = entry.Gdf is "xanim" or "xcam" or "sanim";
             yield return new SourceFile(asset, path, parse);
+        }
+    }
+
+    public IEnumerable<ModelSource> ReadModel(Asset asset, GdtEntry entry)
+    {
+        string map = entry.Text("CollisionMap");
+        string mapPath = FindRaw(Path.Combine("collmaps", map.Length == 0 ? entry.Name + ".map" : map));
+        if (map.Length > 0 || File.Exists(mapPath))
+        {
+            yield return new ModelSource(new SourceFile(asset, mapPath, true), "CollisionMap", true);
+        }
+
+        string collisionLod = entry.Text("BulletCollisionLOD");
+        string? lodPath = null;
+        for (int i = 0; i < LodFields.Length; i++)
+        {
+            string key = LodFields[i];
+            string auto = "autogen" + char.ToUpperInvariant(key[0]) + key[1..].Replace("File", "");
+            if (i > 0 && entry.Number(auto) != 0)
+            {
+                if (lodPath != null && collisionLod.Equals(CollisionLods[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return new ModelSource(new SourceFile(asset, lodPath, true), "BulletCollisionLOD", true);
+                }
+
+                continue;
+            }
+
+            if (entry.Text(key) is { Length: > 0 } file)
+            {
+                lodPath = ModelPath(file);
+                bool collision = collisionLod.Equals(CollisionLods[i], StringComparison.OrdinalIgnoreCase);
+                yield return new ModelSource(new SourceFile(asset, lodPath, true), key, collision);
+            }
+        }
+
+        if (collisionLod.Equals("Custom", StringComparison.OrdinalIgnoreCase) && entry.Text("BulletCollisionFile") is { Length: > 0 } collisionFile)
+        {
+            yield return new ModelSource(new SourceFile(asset, ModelPath(collisionFile), true), "BulletCollisionFile", true);
+        }
+
+        if (entry.Text("hitBoxModel") is { Length: > 0 } hitBox)
+        {
+            yield return new ModelSource(new SourceFile(asset, ModelPath(hitBox), false), "hitBoxModel", false);
         }
     }
 
@@ -122,34 +167,6 @@ internal sealed class AssetSources(string sdk, string project)
                 if (entry.Text("engineGraph") is { Length: > 0 } engine)
                 {
                     yield return FindRaw(Path.Combine("vehicle", engine));
-                }
-
-                break;
-            case "xmodel":
-                string map = entry.Text("CollisionMap");
-                string mapPath = FindRaw(Path.Combine("collmaps", map.Length == 0 ? entry.Name + ".map" : map));
-                if (map.Length > 0 || File.Exists(mapPath))
-                {
-                    yield return mapPath;
-                }
-
-                foreach (string key in LodFields)
-                {
-                    string auto = "autogen" + char.ToUpperInvariant(key[0]) + key[1..].Replace("File", "");
-                    if (entry.Text(key) is { Length: > 0 } file && entry.Fields.GetValueOrDefault(auto) is not 1L)
-                    {
-                        yield return Path.Combine("model_export", file);
-                    }
-                }
-
-                if (entry.Text("BulletCollisionLOD").Equals("Custom", StringComparison.OrdinalIgnoreCase) && entry.Text("BulletCollisionFile") is { Length: > 0 } collision)
-                {
-                    yield return Path.Combine("model_export", collision);
-                }
-
-                if (entry.Text("hitBoxModel") is { Length: > 0 } hitBox)
-                {
-                    yield return Path.Combine("model_export", hitBox);
                 }
 
                 break;
@@ -207,6 +224,11 @@ internal sealed class AssetSources(string sdk, string project)
 
                 break;
         }
+    }
+
+    private string ModelPath(string relative)
+    {
+        return Path.GetFullPath(relative, Path.Combine(sdk, "model_export"));
     }
 
     private string FindRaw(string relative)
