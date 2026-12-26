@@ -15,7 +15,7 @@ internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IRead
         using var reader = TokenReader.Create(path);
         reader.ReadToken<TokenData>("MODEL");
         uint version = reader.ReadToken<TokenDataUInt>("VERSION").Value;
-        if (version > 7)
+        if (version > 8 || (version == 8 && extension == ".xmodel_bin"))
         {
             return null;
         }
@@ -25,11 +25,20 @@ internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IRead
         var weighted = new HashSet<uint>();
         uint? weightVertex = null;
         uint? materialCount = null;
-        bool readingWeights = false;
+        bool readingVertices = false;
+        bool readingWeightTable = false;
         foreach (var token in reader.ReadTokens())
         {
             switch (token.Token.Name)
             {
+                case "NUMVERTS":
+                case "NUMVERTS32":
+                    readingVertices = version == 8;
+                    break;
+                case "NUMFACES":
+                    readingVertices = false;
+                    weightVertex = null;
+                    break;
                 case "TRI":
                 case "TRI16":
                     used.Add(((TokenDataTri)token).MaterialIndex);
@@ -41,17 +50,20 @@ internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IRead
                     names.Add(((TokenDataUIntStringX3)token).StringValue1);
                     break;
                 case "NUMSWEIGHTS":
-                    readingWeights = true;
+                    weighted.Clear();
+                    readingWeightTable = true;
+                    weightVertex = null;
                     break;
                 case "VERT":
                 case "VERT32":
-                    if (readingWeights)
+                    if (readingVertices || readingWeightTable)
                     {
                         weightVertex = ((TokenDataUInt)token).Value;
                     }
 
                     break;
-                case "BONES":
+                case "SBONES" when readingVertices:
+                case "BONES" when readingWeightTable:
                     if (weightVertex is uint vertex && ((TokenDataUInt)token).Value != 0)
                     {
                         weighted.Add(vertex);
