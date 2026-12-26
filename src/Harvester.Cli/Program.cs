@@ -1,4 +1,5 @@
 using Harvester;
+using Harvester.Stock;
 
 if (args.Length < 2 || args.Contains("--help"))
 {
@@ -11,6 +12,12 @@ try
     string sdk      = args[0];
     string project  = sdk;
     string language = "all";
+
+    using var catalogue = StockCatalogue.Open(sdk);
+    if (catalogue == null)
+    {
+        Console.Error.WriteLine("Stock status unknown. Run Harvester.Catalogue to update the catalogue.");
+    }
 
     var requests = new List<string>();
     for (int i = 1; i < args.Length; i++)
@@ -40,7 +47,7 @@ try
     foreach (var source in result.Definitions)
     {
         var entry = source.Entry;
-        Console.WriteLine($"{entry.Gdf},{entry.Name}  {entry.SourcePath}:{source.StartLine}-{entry.EndLine}");
+        Console.WriteLine($"{entry.Gdf},{entry.Name}  {entry.SourcePath}:{source.StartLine}-{entry.EndLine}  [{catalogue?.Classify(source) ?? StockStatus.Unknown}]");
         if (source.ParentName != null)
         {
             Console.WriteLine($"  parent -> {source.ParentName}");
@@ -78,7 +85,7 @@ try
         }
         else
         {
-            Console.WriteLine($"{label} {file.Owner}  {file.Path}");
+            Console.WriteLine($"{label} {file.Owner}  [{catalogue?.Classify(file.Path) ?? StockStatus.Unknown}] {file.Path}");
         }
     }
 

@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Harvester;
 
 /// <summary>
@@ -26,7 +24,12 @@ public sealed record Asset
     {
         Type = type.Trim().ToLowerInvariant();
         int start = name.LastIndexOfAny([':', ']']) + 1;
-        string path = Regex.Replace(name[start..].Trim().ToLowerInvariant(), @"[\\/]+", "/");
+        string path = name[start..].Trim().ToLowerInvariant().Replace('\\', '/');
+        while (path.Contains("//", StringComparison.Ordinal))
+        {
+            path = path.Replace("//", "/");
+        }
+
         if (Type == "fx")
         {
             if (path.StartsWith("fx/", StringComparison.Ordinal))

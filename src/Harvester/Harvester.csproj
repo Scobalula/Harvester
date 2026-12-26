@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
+    <InternalsVisibleTo Include="Harvester.Catalogue" />
+    <InternalsVisibleTo Include="Harvester.Tests" />
     <EmbeddedResource Include="Gdt\*.sql" />
     <EmbeddedResource Include="Gdt\References.json" />
     <None Include="$(SQLiteDirectory)\e_sqlite3.dll" Link="e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -1,12 +1,39 @@
-using System.Text.RegularExpressions;
-
 namespace Harvester.Gdt;
 
 internal static class GdtField
 {
     private static readonly string[] Channels = ["red", "green", "blue", "alpha"];
 
-    public static bool IsActive(GdtEntry entry, string key, string pattern)
+    public static string Pattern(string key, out int firstIndex)
+    {
+        var pattern = new System.Text.StringBuilder(key.Length);
+        firstIndex = -1;
+        for (int i = 0; i < key.Length;)
+        {
+            if (!char.IsAsciiDigit(key[i]))
+            {
+                pattern.Append(char.ToLowerInvariant(key[i++]));
+                continue;
+            }
+
+            int start = i++;
+            while (i < key.Length && char.IsAsciiDigit(key[i]))
+            {
+                i++;
+            }
+
+            if (firstIndex < 0 && !int.TryParse(key.AsSpan(start, i - start), out firstIndex))
+            {
+                firstIndex = int.MaxValue;
+            }
+
+            pattern.Append('#');
+        }
+
+        return pattern.ToString();
+    }
+
+    public static bool IsActive(GdtEntry entry, string key, string pattern, int firstIndex)
     {
         if (!pattern.Contains('#'))
         {
@@ -23,7 +50,7 @@ internal static class GdtField
 
         if (count != null && entry.Fields.ContainsKey(count))
         {
-            return int.Parse(Regex.Match(key, "[0-9]+").Value) <= entry.Number(count);
+            return firstIndex <= entry.Number(count);
         }
 
         switch (entry.Gdf)

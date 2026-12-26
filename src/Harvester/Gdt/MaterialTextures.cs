@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Harvester.Gdt;
 
 internal sealed class MaterialTextures(string sdk)
@@ -52,23 +50,26 @@ internal sealed class MaterialTextures(string sdk)
             return false;
         }
 
-        foreach (string line in File.ReadLines(path))
+        var tokens = new SourceTokens(File.ReadAllText(path), "()<>,=;");
+        while (tokens.MoveNext())
         {
-            string text = line.TrimStart();
-            if (text.StartsWith("#include", StringComparison.Ordinal))
+            if (tokens.Is("#include") && tokens.MoveNext())
             {
-                string include = text[8..].Trim().Trim('"');
-                if (!ReadFields(Path.GetFileNameWithoutExtension(include), fields, visited))
+                if (!ReadFields(Path.GetFileNameWithoutExtension(tokens.Value), fields, visited))
                 {
                     return false;
                 }
             }
-            else if (!text.StartsWith("//", StringComparison.Ordinal))
+            else if (tokens.Is("Image") && tokens.MoveNext() && tokens.Is("(") && tokens.MoveNext())
             {
-                var image = Regex.Match(text, """\bImage\s*\(\s*"?<\s*(\w+)""");
-                if (image.Success)
+                string argument = tokens.Value;
+                if (tokens.Is("<") && tokens.MoveNext())
                 {
-                    fields.Add(image.Groups[1].Value);
+                    fields.Add(tokens.Value);
+                }
+                else if (tokens.Quoted && argument.StartsWith('<'))
+                {
+                    fields.Add(argument[1..].Split(',', '>')[0].Trim());
                 }
             }
         }

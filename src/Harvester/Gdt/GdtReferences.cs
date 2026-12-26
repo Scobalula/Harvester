@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Harvester.Gdt;
 
@@ -62,7 +61,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
                 continue;
             }
 
-            string pattern = Regex.Replace(key, "[0-9]+", "#").ToLowerInvariant();
+            string pattern = GdtField.Pattern(key, out int firstIndex);
             string? target = fields?.GetValueOrDefault(pattern);
             if (animation && target == null && !text.Equals("None", StringComparison.OrdinalIgnoreCase))
             {
@@ -74,7 +73,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
                 target = _bundles.Target(key, text);
             }
 
-            if (target == null || !GdtField.IsActive(entry, key, pattern))
+            if (target == null || !GdtField.IsActive(entry, key, pattern, firstIndex))
             {
                 continue;
             }
@@ -90,7 +89,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
             }
             else if (target == "weapon" && pattern is "altweapon" or "dualwieldweapon" or "splitweapon")
             {
-                if (Regex.IsMatch(entry.Name, "_(mp|cp|zm)$") && !Regex.IsMatch(text, "_(mp|cp|zm)$", RegexOptions.IgnoreCase))
+                if (HasMode(entry.Name) && !HasMode(text))
                 {
                     text += entry.Name[^3..];
                 }
@@ -189,10 +188,22 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
         }
     }
 
+    private static bool HasMode(string value)
+    {
+        return value.Length >= 3 && value[^3..].ToLowerInvariant() is "_mp" or "_cp" or "_zm";
+    }
+
     private static string[] Tokens(string value)
     {
         string text = value.Replace(@"\r", " ").Replace(@"\n", " ");
-        return Regex.Matches(text, @"""[^""]+""|[^\s""]+").Select(match => match.Value.Trim('"')).ToArray();
+        var tokens = new SourceTokens(text, "");
+        var values = new List<string>();
+        while (tokens.MoveNext())
+        {
+            values.Add(tokens.Value);
+        }
+
+        return values.ToArray();
     }
 
     private static Dictionary<string, Dictionary<string, string>> LoadTargets()

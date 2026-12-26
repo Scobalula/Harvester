@@ -14,8 +14,6 @@ public sealed class GdtDatabase : IDisposable
 
     static GdtDatabase()
     {
-        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_e_sqlite3());
-
         using var stream = typeof(GdtDatabase).Assembly.GetManifestResourceStream(typeof(GdtDatabase), "Entry.sql")!;
         using var reader = new StreamReader(stream);
         EntryQuery = reader.ReadToEnd();
@@ -27,15 +25,7 @@ public sealed class GdtDatabase : IDisposable
     /// <param name="databasePath">The path to gdtdb\gdt.db.</param>
     public GdtDatabase(string databasePath)
     {
-        var settings = new SqliteConnectionStringBuilder
-        {
-            DataSource = Path.GetFullPath(databasePath),
-            Mode       = SqliteOpenMode.ReadOnly,
-            Pooling    = false
-        };
-
-        _connection = new SqliteConnection(settings.ConnectionString);
-        _connection.Open();
+        _connection = SqliteRuntime.Connect(Path.GetFullPath(databasePath), SqliteOpenMode.ReadOnly);
     }
 
     /// <summary>
