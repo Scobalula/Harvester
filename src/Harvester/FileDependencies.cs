@@ -7,6 +7,7 @@ internal sealed class FileDependencies(string sdk, string project, AssetSources 
 {
     private static readonly string[] BehaviorAttributes = ["children", "id", "type", "interruptName", "scriptFunction", "cooldownmin", "cooldownmax", "percentChance", "actionTimeMax", "ActionName", "ASMStateName", "loopingAction", "actionNotify", "fileName", "StartFunction", "UpdateFunction", "TerminateFunction", "BehaviorStateMachine"];
     private readonly FxLightIndex _lights = new(sdk, project);
+    private readonly SoundReferences _sounds = new(sources);
 
     public SourceFile? FindEmbeddedLight(Asset asset)
     {
@@ -20,6 +21,9 @@ internal sealed class FileDependencies(string sdk, string project, AssetSources 
         {
             case "fx":
                 new FxReferences(file.Path, ReadText(file.Path), references, database).Read();
+                return true;
+            case "sound":
+                _sounds.Read(file, references, linked);
                 return true;
             case "lightdescription":
                 if (_lights.Find(file.Owner.Name)?.Cookie is { } cookie)

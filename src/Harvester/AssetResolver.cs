@@ -33,7 +33,7 @@ public sealed class AssetResolver
     {
         using var database = new GdtDatabase(Path.Combine(_sdk, "gdtdb", "gdt.db"));
         var lists        = new AssetList(_sdk, _project, _language);
-        var sources      = new AssetSources(_sdk, _project);
+        var sources      = new AssetSources(_sdk, _project, _language);
         var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
         var dependencies = new FileDependencies(_sdk, _project, sources, database);
         var models       = new ModelReferences(sources, database);

@@ -2,7 +2,7 @@ using Harvester.Gdt;
 
 namespace Harvester;
 
-internal sealed class AssetSources(string sdk, string project)
+internal sealed class AssetSources(string sdk, string project, string language)
 {
     private static readonly string[] LodFields = ["filename", "mediumLod", "lowLod", "lowestLod", "lod4File", "lod5File", "lod6File", "lod7File"];
     private static readonly string[] CollisionLods = ["High", "Medium", "Low", "Lowest", "LOD4", "LOD5", "LOD6", "LOD7"];
@@ -18,6 +18,7 @@ internal sealed class AssetSources(string sdk, string project)
 
         string? path = asset.Type switch
         {
+            "sound" or "soundfile" => asset.Name,
             "fx" => $"fx/{asset.Name}.efx",
             "streamerhint" => $"streamerhints/{asset.Name}.sth",
             "behaviortree" or "behaviorstatemachine" => $"behavior/{asset.Name}",
@@ -34,13 +35,16 @@ internal sealed class AssetSources(string sdk, string project)
 
         string source = asset.Type switch
         {
+            "sound" => FindSoundZone(asset.Name),
+            "soundfile" => FindSoundFile(asset.Name),
             "stringtable" => FindStringTable(path),
             "behaviortree" or "behaviorstatemachine" or "animstatemachine" or "animmappingtable" or "animselectortable" => FindAiFile(path),
             _ => FindRaw(path)
         };
         bool parse = asset.Type switch
         {
-            "streamerhint" or "animstatemachine" => false,
+            "streamerhint" or "animstatemachine" or "soundfile" => false,
+            "sound" => true,
             "rawfile" => Path.GetExtension(path) is ".lua" or ".luac",
             _ => true
         };
@@ -85,6 +89,65 @@ internal sealed class AssetSources(string sdk, string project)
             string path = Path.GetFullPath(relative, sdk);
             yield return new SourceFile(asset, path, false);
         }
+    }
+
+    public IEnumerable<SourceFile> ReadSoundBanks(Asset asset)
+    {
+        string prefix = SoundReferences.ZoneName(asset.Name) + "." + SoundReferences.BankLanguage(asset.Name, language) + ".";
+        string root = Path.Combine(project, "zone", "snd");
+        if (Directory.Exists(root))
+        {
+            foreach (string path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            {
+                string extension = Path.GetExtension(path);
+                if ((extension.Equals(".sabl", StringComparison.OrdinalIgnoreCase) || extension.Equals(".sabs", StringComparison.OrdinalIgnoreCase)) && Path.GetFileName(path).StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return new SourceFile(asset, path, false);
+                }
+            }
+        }
+    }
+
+    public string FindSoundTable(string folder, string relative)
+    {
+        return FindSoundSource(folder, relative);
+    }
+
+    private string FindSoundSource(string folder, string relative)
+    {
+        string normalized = relative.Replace('\\', '/');
+        string[] candidates =
+        [
+            Path.Combine(project, language, "sound", folder, normalized),
+            Path.Combine(project, "sound", folder, normalized),
+            Path.Combine(sdk, "share", "raw", "sound", folder, normalized)
+        ];
+        return candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
+    }
+
+    private string FindSoundZone(string name)
+    {
+        string relative = Path.Combine("sound", "zoneconfig", SoundReferences.ZoneName(name) + ".szc");
+        string projectPath = Path.GetFullPath(relative, project);
+        return File.Exists(projectPath) ? projectPath : Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
+    }
+
+    private string FindSoundFile(string relative)
+    {
+        string normalized = relative.Replace('\\', '/');
+        var candidates = new List<string>();
+        if (language != "all")
+        {
+            string locale = SoundReferences.LanguageCode(language);
+            candidates.Add(Path.Combine(project, "soundloc_assets", locale, normalized));
+            candidates.Add(Path.Combine(sdk, "soundloc_assets", locale, normalized));
+        }
+
+        candidates.Add(Path.Combine(project, "sound_assets", normalized));
+        candidates.Add(Path.Combine(sdk, "sound_assets", normalized));
+        candidates.Add(Path.Combine(project, "soundloc_assets", normalized));
+        candidates.Add(Path.Combine(sdk, "soundloc_assets", normalized));
+        return candidates.FirstOrDefault(File.Exists) ?? candidates[^1];
     }
 
     public IEnumerable<ModelSource> ReadModel(Asset asset, GdtEntry entry)
