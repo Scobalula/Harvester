@@ -1,60 +1,30 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Harvester.Gdt;
-using Microsoft.Data.Sqlite;
 
 namespace Harvester.Stock;
 
 /// <summary>
-/// Compares resolved sources with the installed Mod Tools manifests offline.
+/// Compares resolved sources with the embedded Mod Tools snapshot.
 /// </summary>
-public sealed class StockCatalogue : IDisposable
+public sealed class StockCatalogue
 {
+    private static readonly Lazy<StockIndex> Embedded = new(LoadIndex);
     private readonly string _sdk;
-    private readonly SqliteConnection _connection;
-
-    private StockCatalogue(string sdk, SqliteConnection connection)
-    {
-        _sdk        = sdk;
-        _connection = connection;
-    }
+    private readonly StockIndex _index;
 
     /// <summary>
-    /// Opens the local catalogue only when the installed manifests match.
+    /// Uses the bundled base and optional Mod Tools depots.
     /// </summary>
-    /// <param name="sdk">The Steam Mod Tools directory.</param>
-    /// <returns>The matching catalogue or null when absent or outdated.</returns>
-    public static StockCatalogue? Open(string sdk)
+    /// <param name="sdk">The SDK directory used to resolve relative paths.</param>
+    public StockCatalogue(string sdk) : this(sdk, Embedded.Value)
     {
-        sdk = Path.GetFullPath(sdk);
-        string path = CataloguePath(sdk);
-        if (!File.Exists(path))
-        {
-            return null;
-        }
+    }
 
-        var connection = SqliteRuntime.Connect(path, SqliteOpenMode.ReadOnly);
-        try
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT path, hash FROM installation";
-            using var reader = command.ExecuteReader();
-            if (reader.Read() && File.Exists(reader.GetString(0)))
-            {
-                using var file = File.OpenRead(reader.GetString(0));
-                if (SHA256.HashData(file).AsSpan().SequenceEqual((byte[])reader[1]))
-                {
-                    return new StockCatalogue(sdk, connection);
-                }
-            }
-        }
-        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
-        {
-            connection.Dispose();
-            throw;
-        }
-
-        connection.Dispose();
-        return null;
+    internal StockCatalogue(string sdk, StockIndex index)
+    {
+        _sdk   = Path.GetFullPath(sdk);
+        _index = index;
     }
 
     /// <summary>
@@ -64,37 +34,23 @@ public sealed class StockCatalogue : IDisposable
     /// <returns>The status of the declaration.</returns>
     public StockStatus Classify(GdtSource source)
     {
-        if (source.Fingerprint.Length == 0)
+        string name = source.Entry.Name;
+        if (source.Fingerprint.Length == 0 || _index.Find(StockIndex.DefinitionKey(name, null)).HasValue)
         {
             return StockStatus.Unknown;
         }
 
-        using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT DISTINCT gdf, fingerprint FROM definitions WHERE name = $name AND (gdf = $gdf OR gdf IS NULL)";
-        command.Parameters.AddWithValue("$name", source.Entry.Name);
-        command.Parameters.AddWithValue("$gdf", source.Entry.Gdf);
-        using var reader = command.ExecuteReader();
-        if (!reader.Read())
+        var expected = _index.Find(StockIndex.DefinitionKey(name, source.Entry.Gdf));
+        if (!expected.HasValue)
         {
             return StockStatus.Custom;
         }
 
-        if (reader.IsDBNull(0))
-        {
-            return StockStatus.Unknown;
-        }
-
-        bool matches = reader.GetString(1) == source.Fingerprint;
-        if (reader.Read())
-        {
-            return StockStatus.Unknown;
-        }
-
-        return matches ? StockStatus.Stock : StockStatus.Modified;
+        return Compare(expected.Value, Convert.FromHexString(source.Fingerprint));
     }
 
     /// <summary>
-    /// Compares an SDK file with its Steam size and hash.
+    /// Compares a resolved file with the fingerprint at its SDK-relative path.
     /// </summary>
     /// <param name="path">The resolved source path.</param>
     /// <returns>The status of the file.</returns>
@@ -106,32 +62,29 @@ public sealed class StockCatalogue : IDisposable
             return StockStatus.Unknown;
         }
 
-        using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT size, hash FROM files WHERE path = $path";
-        command.Parameters.AddWithValue("$path", relative);
-        using var reader = command.ExecuteReader();
-        if (!reader.Read())
+        var expected = _index.Find(StockIndex.FileKey(relative));
+        if (!expected.HasValue)
         {
             return StockStatus.Custom;
         }
 
         using var file = File.OpenRead(path);
-        bool matches = file.Length == reader.GetInt64(0) && SHA1.HashData(file).AsSpan().SequenceEqual((byte[])reader[1]);
-        return matches ? StockStatus.Stock : StockStatus.Modified;
+        return Compare(expected.Value, SHA1.HashData(file));
     }
 
-    /// <summary>
-    /// Closes the local catalogue.
-    /// </summary>
-    public void Dispose()
+    private static StockStatus Compare(UInt128 expected, ReadOnlySpan<byte> digest)
     {
-        _connection.Dispose();
+        if (expected == 0)
+        {
+            return StockStatus.Unknown;
+        }
+
+        return expected == BinaryPrimitives.ReadUInt128LittleEndian(digest) ? StockStatus.Stock : StockStatus.Modified;
     }
 
-    internal static string CataloguePath(string sdk)
+    private static StockIndex LoadIndex()
     {
-        string identity = Path.TrimEndingDirectorySeparator(sdk).ToUpperInvariant();
-        string key = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)));
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Harvester", key + ".db");
+        using var stream = typeof(StockCatalogue).Assembly.GetManifestResourceStream(typeof(StockCatalogue), "ModTools.bin")!;
+        return new StockIndex(stream);
     }
 }

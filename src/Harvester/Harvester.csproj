@@ -16,6 +16,7 @@
     <InternalsVisibleTo Include="Harvester.Tests" />
     <EmbeddedResource Include="Gdt\*.sql" />
     <EmbeddedResource Include="Gdt\References.json" />
+    <EmbeddedResource Include="Stock\ModTools.bin" />
     <None Include="$(SQLiteDirectory)\e_sqlite3.dll" Link="e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

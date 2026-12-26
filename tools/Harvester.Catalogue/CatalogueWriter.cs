@@ -1,33 +1,14 @@
+using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Harvester.Gdt;
-using Microsoft.Data.Sqlite;
+using Harvester.Stock;
 
 namespace Harvester.Catalogue;
 
-internal sealed class CatalogueWriter : IDisposable
+internal sealed class CatalogueWriter(string sdk)
 {
-    private readonly string _sdk;
-    private readonly SqliteTransaction _transaction;
-    private readonly SqliteCommand _file;
+    private readonly Dictionary<UInt128, UInt128> _records = [];
     private readonly List<GdtDefinition> _definitions = [];
-
-    public CatalogueWriter(string sdk, SqliteTransaction transaction)
-    {
-        _sdk              = sdk;
-        _transaction      = transaction;
-        _file             = transaction.Connection!.CreateCommand();
-        _file.Transaction = transaction;
-
-        using var stream = typeof(CatalogueWriter).Assembly.GetManifestResourceStream(typeof(CatalogueWriter), "Schema.sql")!;
-        using var reader = new StreamReader(stream);
-        _file.CommandText = reader.ReadToEnd();
-        _file.ExecuteNonQuery();
-
-        _file.CommandText = "INSERT OR IGNORE INTO files VALUES ($path, $size, $hash)";
-        _file.Parameters.Add("$path", SqliteType.Text);
-        _file.Parameters.Add("$size", SqliteType.Integer);
-        _file.Parameters.Add("$hash", SqliteType.Blob);
-    }
 
     public async Task AddAsync(string path, long size, byte[] hash, Func<Task<byte[]>> download)
     {
@@ -37,17 +18,14 @@ internal sealed class CatalogueWriter : IDisposable
             throw new InvalidDataException($"Invalid manifest entry {path}.");
         }
 
-        _file.Parameters["$path"].Value = path;
-        _file.Parameters["$size"].Value = size;
-        _file.Parameters["$hash"].Value = hash;
-        _file.ExecuteNonQuery();
+        Add(StockIndex.FileKey(path), hash);
 
         if (!path.EndsWith(".gdt", StringComparison.OrdinalIgnoreCase) || size == 0)
         {
             return;
         }
 
-        string local = Path.Combine(_sdk, path);
+        string local = Path.Combine(sdk, path);
         byte[] bytes = File.Exists(local) && new FileInfo(local).Length == size ? File.ReadAllBytes(local) : [];
         if (!SHA1.HashData(bytes).AsSpan().SequenceEqual(hash))
         {
@@ -62,21 +40,8 @@ internal sealed class CatalogueWriter : IDisposable
         _definitions.AddRange(GdtDefinition.Parse(reader.ReadToEnd(), path));
     }
 
-    public void Complete(FileStream manifest)
+    public void Write(Stream destination)
     {
-        using var command = _transaction.Connection!.CreateCommand();
-        command.Transaction = _transaction;
-        command.CommandText = "INSERT INTO installation VALUES ($path, $hash)";
-        command.Parameters.AddWithValue("$path", manifest.Name);
-        command.Parameters.AddWithValue("$hash", SHA256.HashData(manifest));
-        command.ExecuteNonQuery();
-
-        command.CommandText = "INSERT INTO definitions VALUES ($name, $gdf, $hash)";
-        command.Parameters.Clear();
-        command.Parameters.Add("$name", SqliteType.Text);
-        command.Parameters.Add("$gdf", SqliteType.Text);
-        command.Parameters.Add("$hash", SqliteType.Text);
-
         var names = _definitions.DistinctBy(item => new { item.Name, item.Derived, item.Target }).ToLookup(item => item.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var definition in _definitions)
         {
@@ -93,15 +58,26 @@ internal sealed class CatalogueWriter : IDisposable
                 root = parents.First();
             }
 
-            command.Parameters["$name"].Value = definition.Name;
-            command.Parameters["$gdf"].Value  = root.Derived ? DBNull.Value : Path.GetFileNameWithoutExtension(root.Target);
-            command.Parameters["$hash"].Value = definition.Fingerprint;
-            command.ExecuteNonQuery();
+            string? type = root.Derived ? null : Path.GetFileNameWithoutExtension(root.Target);
+            Add(StockIndex.DefinitionKey(definition.Name, type), Convert.FromHexString(definition.Fingerprint));
+        }
+
+        destination.Write(StockIndex.Signature);
+        Span<byte> record = stackalloc byte[32];
+        foreach (var (key, fingerprint) in _records.OrderBy(pair => pair.Key))
+        {
+            BinaryPrimitives.WriteUInt128LittleEndian(record, key);
+            BinaryPrimitives.WriteUInt128LittleEndian(record[16..], fingerprint);
+            destination.Write(record);
         }
     }
 
-    public void Dispose()
+    private void Add(UInt128 key, ReadOnlySpan<byte> hash)
     {
-        _file.Dispose();
+        UInt128 fingerprint = BinaryPrimitives.ReadUInt128LittleEndian(hash);
+        if (!_records.TryAdd(key, fingerprint) && _records[key] != fingerprint)
+        {
+            _records[key] = 0;
+        }
     }
 }

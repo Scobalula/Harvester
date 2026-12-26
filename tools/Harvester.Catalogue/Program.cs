@@ -1,10 +1,9 @@
 using Harvester.Catalogue;
-using Harvester.Stock;
 using SteamKit2.Authentication;
 
-if (args.Length != 2 || Console.IsInputRedirected)
+if (args.Length != 3 || Console.IsInputRedirected)
 {
-    Console.Error.WriteLine("Usage: Harvester.Catalogue <sdk> <Steam username> (interactive)");
+    Console.Error.WriteLine("Usage: Harvester.Catalogue <sdk> <Steam username> <output.bin> (interactive)");
     return 1;
 }
 
@@ -12,6 +11,12 @@ try
 {
     string sdk = Path.GetFullPath(args[0]);
     var depots = InstalledDepot.Read(sdk);
+    string path = Path.GetFullPath(args[2]);
+    if (!path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) || !Directory.Exists(Path.GetDirectoryName(path)))
+    {
+        throw new ArgumentException("Specify a .bin file in an existing output directory.");
+    }
+
     string username = args[1].Trim();
     while (true)
     {
@@ -55,7 +60,7 @@ try
             continue;
         }
 
-        string path = await CatalogueBuilder.BuildAsync(sdk, depots, steam.IndexAsync);
+        await CatalogueBuilder.BuildAsync(sdk, path, depots, steam.IndexAsync);
         Console.WriteLine($"Stock catalogue saved to {path}");
         return 0;
     }

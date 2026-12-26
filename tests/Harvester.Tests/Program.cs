@@ -20,7 +20,7 @@ if (args.Length == 1)
 var directory = Directory.CreateTempSubdirectory();
 string sdk = Directory.CreateDirectory(Path.Combine(directory.FullName, "common", "sdk")).FullName;
 string manifest = Path.Combine(directory.FullName, "appmanifest_455130.acf");
-string? catalogue = null;
+string catalogue = Path.Combine(directory.FullName, "test.bin");
 try
 {
     File.WriteAllText(manifest, """
@@ -30,6 +30,10 @@ try
             "installdir" "sdk"
             "InstalledDepots"
             {
+                "499270"
+                {
+                    "manifest" "456"
+                }
                 "455131"
                 {
                     "manifest" "123"
@@ -51,15 +55,20 @@ try
     File.WriteAllText(Path.Combine(sdk, "other.gdt"), "{ }");
     var bytes = Encoding.UTF8.GetBytes(original);
     var depots = InstalledDepot.Read(sdk);
-    catalogue = await CatalogueBuilder.BuildAsync(sdk, depots, async (_, writer) =>
+    await CatalogueBuilder.BuildAsync(sdk, catalogue, depots, async (depot, writer) =>
     {
         await writer.AddAsync("mixed.gdt", bytes.Length, SHA1.HashData(bytes), () => Task.FromResult(bytes));
-        await writer.AddAsync("duplicate.gdt", bytes.Length, SHA1.HashData(bytes), () => Task.FromResult(bytes));
+        if (depot.Id == 499270)
+        {
+            await writer.AddAsync("duplicate.gdt", bytes.Length, SHA1.HashData(bytes), () => Task.FromResult(bytes));
+        }
+
         await writer.AddAsync("other.gdt", 3, SHA1.HashData("{ }"u8), () => throw new Exception("Unexpected download."));
     });
 
-    using (var stock = StockCatalogue.Open(sdk) ?? throw new Exception("No catalogue."))
+    using (var stream = File.OpenRead(catalogue))
     {
+        var stock = new StockCatalogue(sdk, new StockIndex(stream));
         var entries = GdtDefinition.Parse(mixed, path).Select(item => new GdtEntry(item.Start, item.Name, "image", path, 0, item.End, item.Derived ? 2 : null, new Dictionary<string, object?>()));
         var statuses = GdtSource.Read(path, entries).Select(stock.Classify);
         if (!statuses.SequenceEqual([StockStatus.Stock, StockStatus.Modified, StockStatus.Custom]))
@@ -73,20 +82,28 @@ try
         }
     }
 
-    File.WriteAllText(manifest, File.ReadAllText(manifest).Replace("123", "124"));
-    if (StockCatalogue.Open(sdk) != null)
+    File.Delete(manifest);
+    File.Delete(catalogue);
+
+    var embedded = new StockCatalogue(sdk);
+    string graph = Path.Combine(sdk, "share", "raw", "accuracy", "aivsai", "smg.accu");
+    Directory.CreateDirectory(Path.GetDirectoryName(graph)!);
+    File.WriteAllText(graph, "changed");
+    if (embedded.Classify(graph) != StockStatus.Modified || embedded.Classify(path) != StockStatus.Custom)
     {
-        throw new Exception("Accepted stale catalogue.");
+        throw new Exception("Embedded file lookup failed.");
+    }
+
+    File.WriteAllText(path, """{ "reticle_side_small" ("image.gdf") { "baseImage" "changed" } }""");
+    var reticle = new GdtEntry(1, "reticle_side_small", "image", path, 0, 1, null, new Dictionary<string, object?>());
+    if (embedded.Classify(GdtSource.Read(path, [reticle]).Single()) != StockStatus.Modified)
+    {
+        throw new Exception("Embedded definition lookup failed.");
     }
 
     Console.WriteLine("Catalogue checks passed.");
 }
 finally
 {
-    if (catalogue != null)
-    {
-        File.Delete(catalogue);
-    }
-
     directory.Delete(true);
 }

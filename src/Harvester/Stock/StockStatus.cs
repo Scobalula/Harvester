@@ -1,7 +1,7 @@
 namespace Harvester.Stock;
 
 /// <summary>
-/// How a source compares with the installed Mod Tools depots.
+/// How a source compares with the bundled Mod Tools snapshot.
 /// </summary>
 public enum StockStatus
 {

@@ -21,9 +21,9 @@ internal sealed record InstalledDepot(uint Id, ulong Manifest)
         }
 
         var depots = app["InstalledDepots"].Children.Select(item => new InstalledDepot(uint.Parse(item.Name!), item["manifest"].AsUnsignedLong())).OrderBy(item => item.Id).ToArray();
-        if (!depots.Any(item => item.Id == 455131) || depots.Any(item => item.Manifest == 0))
+        if (!depots.Any(item => item.Id == 455131) || !depots.Any(item => item.Id == 499270) || depots.Any(item => item.Manifest == 0))
         {
-            throw new InvalidDataException($"Missing Mod Tools depot or manifest ID in {path}.");
+            throw new InvalidDataException($"Both base and optional Mod Tools manifests are required in {path}.");
         }
 
         return depots;
