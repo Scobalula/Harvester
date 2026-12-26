@@ -1,0 +1,9 @@
+namespace Harvester;
+
+/// <summary>
+/// A dependency declared by a GDT field.
+/// </summary>
+/// <param name="EntryId">The referring entity ID.</param>
+/// <param name="Field">The name of the field.</param>
+/// <param name="Target">The referenced asset.</param>
+public sealed record AssetReference(long EntryId, string Field, Asset Target);

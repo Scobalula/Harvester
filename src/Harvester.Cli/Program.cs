@@ -1,0 +1,87 @@
+using Harvester;
+
+if (args.Length < 2 || args.Contains("--help"))
+{
+    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [ignore,zone] type,name ...");
+    return args.Contains("--help") ? 0 : 1;
+}
+
+try
+{
+    string sdk      = args[0];
+    string project  = sdk;
+    string language = "all";
+
+    var requests = new List<string>();
+    for (int i = 1; i < args.Length; i++)
+    {
+        switch (args[i])
+        {
+            case "--project" when i + 1 < args.Length:
+                project = args[++i];
+                break;
+            case "--language" when i + 1 < args.Length:
+                language = args[++i];
+                break;
+            default:
+                requests.Add(args[i]);
+                break;
+        }
+    }
+
+    if (requests.Count == 0)
+    {
+        throw new FormatException("Specify at least one asset.");
+    }
+
+    var resolver = new AssetResolver(sdk, project, language);
+    var result = resolver.Resolve(requests);
+    var references = result.References.ToLookup(reference => reference.EntryId);
+    foreach (var source in result.Definitions)
+    {
+        var entry = source.Entry;
+        Console.WriteLine($"{entry.Gdf},{entry.Name}  {entry.SourcePath}:{source.StartLine}-{entry.EndLine}");
+        if (source.ParentName != null)
+        {
+            Console.WriteLine($"  parent -> {source.ParentName}");
+        }
+
+        foreach (var reference in references[entry.Id])
+        {
+            Console.WriteLine($"  {reference.Field} -> {reference.Target}");
+        }
+    }
+
+    foreach (var ignored in result.Ignored)
+    {
+        Console.WriteLine($"Ignored {ignored}");
+    }
+
+    foreach (var missing in result.Missing)
+    {
+        Console.Error.WriteLine($"Unresolved {missing}");
+    }
+
+    int missingFiles = 0;
+    foreach (var file in result.Files)
+    {
+        string label = file.RequiresParsing ? "Pending parse" : "Source";
+        if (!File.Exists(file.Path))
+        {
+            missingFiles++;
+            Console.Error.WriteLine($"Missing file {file.Owner}  {file.Path}");
+        }
+        else
+        {
+            Console.WriteLine($"{label} {file.Owner}  {file.Path}");
+        }
+    }
+
+    Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files");
+    return result.Missing.Count == 0 && missingFiles == 0 ? 0 : 2;
+}
+catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException)
+{
+    Console.Error.WriteLine(error.Message);
+    return 1;
+}

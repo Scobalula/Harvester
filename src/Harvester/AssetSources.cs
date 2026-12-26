@@ -1,0 +1,176 @@
+using Harvester.Gdt;
+
+namespace Harvester;
+
+internal sealed class AssetSources(string sdk, string project)
+{
+    private static readonly string[] LodFields = ["filename", "mediumLod", "lowLod", "lowestLod", "lod4File", "lod5File", "lod6File", "lod7File"];
+
+    public SourceFile? FindFileAsset(Asset asset)
+    {
+        string? path = asset.Type switch
+        {
+            "fx" => $"fx/{asset.Name}.efx",
+            "behaviortree" => $"behavior/{asset.Name}",
+            "animstatemachine" => $"animstatemachines/{asset.Name}",
+            "animmappingtable" or "animselectortable" => $"animtables/{asset.Name}",
+            "rawfile" or "scriptparsetree" or "stringtable" => asset.Name,
+            _ => null
+        };
+
+        if (path == null)
+        {
+            return null;
+        }
+
+        return new SourceFile(asset, FindRaw(path), true);
+    }
+
+    public IEnumerable<SourceFile> Read(Asset asset, GdtEntry entry)
+    {
+        if (entry.Text("csvInclude") is { Length: > 0 } include)
+        {
+            string package = Path.ChangeExtension(include, ".zpkg");
+            string path = Path.Combine(project, "zone_source", package);
+            if (!File.Exists(path))
+            {
+                path = Path.Combine(sdk, "share", "zone_source", package);
+            }
+
+            yield return new SourceFile(asset, path, true);
+        }
+
+        foreach (string relative in Paths(entry))
+        {
+            string path = Path.GetFullPath(relative, sdk);
+            bool parse = entry.Gdf is "xmodel" or "xanim" or "xcam" or "sanim";
+            yield return new SourceFile(asset, path, parse);
+        }
+    }
+
+    private IEnumerable<string> Paths(GdtEntry entry)
+    {
+        switch (entry.Gdf)
+        {
+            case "xmodel":
+                string map = entry.Text("CollisionMap");
+                string mapPath = FindRaw(Path.Combine("collmaps", map.Length == 0 ? entry.Name + ".map" : map));
+                if (map.Length > 0 || File.Exists(mapPath))
+                {
+                    yield return mapPath;
+                }
+
+                foreach (string key in LodFields)
+                {
+                    string auto = "autogen" + char.ToUpperInvariant(key[0]) + key[1..].Replace("File", "");
+                    if (entry.Text(key) is { Length: > 0 } file && entry.Fields.GetValueOrDefault(auto) is not 1L)
+                    {
+                        yield return Path.Combine("model_export", file);
+                    }
+                }
+
+                if (entry.Text("BulletCollisionLOD").Equals("Custom", StringComparison.OrdinalIgnoreCase) && entry.Text("BulletCollisionFile") is { Length: > 0 } collision)
+                {
+                    yield return Path.Combine("model_export", collision);
+                }
+
+                if (entry.Text("hitBoxModel") is { Length: > 0 } hitBox)
+                {
+                    yield return Path.Combine("model_export", hitBox);
+                }
+
+                break;
+            case "xanim":
+            case "sanim":
+            case "xcam":
+                string filename = entry.Text(entry.Gdf == "sanim" ? "animationFile" : "filename");
+                if (filename.Length > 0)
+                {
+                    yield return Path.Combine("xanim_export", filename);
+                    if (entry.Fields.GetValueOrDefault("useNtExportFile") is 1L)
+                    {
+                        yield return Path.Combine("xanim_export", filename + ".NT_EXPORT");
+                    }
+                }
+
+                if (entry.Text("model") is { Length: > 0 } model)
+                {
+                    yield return Path.Combine("model_export", model);
+                }
+
+                break;
+            case "image":
+                foreach (string path in ImagePaths(entry))
+                {
+                    yield return path;
+                }
+
+                break;
+            case "light":
+                if (entry.Text("cookieImage") is { Length: > 0 } cookie)
+                {
+                    yield return cookie.Split(',')[0];
+                }
+
+                break;
+            case "vehicle":
+                foreach (string key in new[] { "accelGraph", "steerGraph" })
+                {
+                    if (entry.Text(key) is { Length: > 0 } graph)
+                    {
+                        yield return FindRaw(Path.Combine("vehicle", graph));
+                    }
+                }
+
+                break;
+            case "rumble":
+                foreach (string key in new[] { "highRumbleFile", "lowRumbleFile" })
+                {
+                    if (entry.Text(key) is { Length: > 0 } graph)
+                    {
+                        yield return FindRaw(Path.Combine("rumble", graph));
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private string FindRaw(string relative)
+    {
+        string path = Path.GetFullPath(relative, project);
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        return Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
+    }
+
+    private static IEnumerable<string> ImagePaths(GdtEntry entry)
+    {
+        string[] fields = entry.Text("type") == "composite" ? ["compositeImage1", "compositeImage2", "compositeImage3", "compositeImage4"] : ["baseImage"];
+        foreach (string field in fields)
+        {
+            string path = entry.Text(field).Split(',')[0];
+            if (path.Length == 0)
+            {
+                continue;
+            }
+
+            string extension = Path.GetExtension(path);
+            string stem = path[..^extension.Length];
+            if (entry.Text("imageType") == "Cube" && !extension.Equals(".dds", StringComparison.OrdinalIgnoreCase) && stem.EndsWith("_ft", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (string face in new[] { "rt", "lf", "bk", "ft", "up", "dn" })
+                {
+                    yield return stem[..^2] + face + extension;
+                }
+            }
+            else
+            {
+                yield return path;
+            }
+        }
+    }
+}

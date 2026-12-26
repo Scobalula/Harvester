@@ -1,0 +1,13 @@
+using Harvester.Gdt;
+
+namespace Harvester;
+
+/// <summary>
+/// The definitions, references and files discovered during a resolution.
+/// </summary>
+/// <param name="Definitions">Selected entries in source order within each GDT.</param>
+/// <param name="References">Dependencies discovered in GDT fields.</param>
+/// <param name="Files">Source files and their owners.</param>
+/// <param name="Ignored">Assets excluded by the supplied directives.</param>
+/// <param name="Missing">Requests without a matching definition or file handler.</param>
+public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyList<AssetReference> References, IReadOnlyList<SourceFile> Files, IReadOnlySet<Asset> Ignored, IReadOnlySet<Asset> Missing);

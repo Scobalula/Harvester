@@ -1,4 +1,4 @@
-namespace Harvester.Backend.Gdt;
+namespace Harvester.Gdt;
 
 /// <summary>
 /// An asset definition and its location in the original GDT file.
@@ -11,4 +11,10 @@ namespace Harvester.Backend.Gdt;
 /// <param name="EndLine">The one-based line containing the closing brace.</param>
 /// <param name="ParentId">The inherited entity ID, if any.</param>
 /// <param name="Fields">The effective field values, including inherited values.</param>
-public sealed record GdtEntry(long Id, string Name, string Gdf, string SourcePath, int Sequence, int EndLine, long? ParentId, IReadOnlyDictionary<string, object?> Fields);
+public sealed record GdtEntry(long Id, string Name, string Gdf, string SourcePath, int Sequence, int EndLine, long? ParentId, IReadOnlyDictionary<string, object?> Fields)
+{
+    internal string Text(string key)
+    {
+        return Fields.GetValueOrDefault(key) as string ?? string.Empty;
+    }
+}

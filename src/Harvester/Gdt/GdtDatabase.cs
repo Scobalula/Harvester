@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace Harvester.Backend.Gdt;
+namespace Harvester.Gdt;
 
 /// <summary>
 /// Reads entries from the SDK's GDT database. Use one instance per worker.
@@ -9,6 +9,8 @@ public sealed class GdtDatabase : IDisposable
 {
     private static readonly string EntryQuery;
     private readonly SqliteConnection _connection;
+
+    internal static IReadOnlyList<string> WeaponTypes { get; } = ["bulletweapon", "dualwieldprojectileweapon", "dualwieldweapon", "gasweapon", "grenadeweapon", "meleeweapon", "projectileweapon", "turretweapon", "cybercomweapon"];
 
     static GdtDatabase()
     {
@@ -70,6 +72,40 @@ public sealed class GdtDatabase : IDisposable
     public void Dispose()
     {
         _connection.Dispose();
+    }
+
+    internal GdtEntry? FindEntry(Asset asset)
+    {
+        string name = asset.Name;
+        switch (asset.Type)
+        {
+            case "weapon":
+                foreach (string type in WeaponTypes)
+                {
+                    if (FindEntry(type, name) is { } weapon)
+                    {
+                        return weapon;
+                    }
+                }
+
+                return null;
+            case "weaponcamo":
+                return FindEntry("weaponcamotable", name) ?? FindEntry("weaponcamo", name);
+            case "material":
+                int slash = name.IndexOf('/');
+                if (slash > 0 && name[..slash] is "mc" or "wc" or "ei" or "el" or "ec" or "mcs" or "vd" or "vdd")
+                {
+                    name = name[(slash + 1)..];
+                }
+
+                return FindEntry("material", name);
+            case "lensflaredef":
+                return FindEntry("lensflare", name);
+            case "image":
+                return FindEntry("image", name) ?? FindEntry("light", name);
+            default:
+                return FindEntry(asset.Type, name);
+        }
     }
 
     private GdtEntry? ReadEntry(SqliteCommand command)

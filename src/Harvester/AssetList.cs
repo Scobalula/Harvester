@@ -1,0 +1,91 @@
+namespace Harvester;
+
+internal sealed class AssetList(string sdk, string project, string language)
+{
+    private readonly HashSet<string> _ignoredTypes = [];
+    private readonly HashSet<Asset> _ignored       = [];
+    private readonly HashSet<Asset> _shipped       = [];
+
+    public IEnumerable<Asset> Read(IEnumerable<string> lines)
+    {
+        foreach (string line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            string[] parts = line.Split(',', StringSplitOptions.TrimEntries);
+            if (parts.Length != 2 || parts.Any(string.IsNullOrEmpty))
+            {
+                throw new FormatException($"Expected type,name for '{line}'.");
+            }
+
+            string type = parts[0].ToLowerInvariant();
+            string name = parts[1];
+            switch (type)
+            {
+                case "ignore":
+                case "ignore_permanent":
+                case "ignore_missing_shipped":
+                    if (name.Equals("core_dev", StringComparison.OrdinalIgnoreCase) && type == "ignore")
+                    {
+                        throw new FormatException("The linker does not allow ignoring core_dev.");
+                    }
+
+                    Load(name, type == "ignore_missing_shipped" ? _shipped : _ignored);
+                    break;
+                case "ignore_type":
+                case "ignore_type_nostub":
+                    _ignoredTypes.UnionWith(name.ToLowerInvariant().Split('|', StringSplitOptions.TrimEntries));
+                    break;
+                default:
+                    yield return new Asset(type, name);
+                    break;
+            }
+        }
+    }
+
+    public bool IsIgnored(Asset asset)
+    {
+        return _ignoredTypes.Contains(asset.Type) || _ignored.Contains(asset);
+    }
+
+    public bool IsShipped(Asset asset)
+    {
+        return _shipped.Contains(asset);
+    }
+
+    private void Load(string zone, HashSet<Asset> target)
+    {
+        foreach (string locale in new[] { language, "all" }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (string root in new[] { project, sdk })
+            {
+                string path = Path.Combine(root, "zone_source", locale, "assetlist", zone + ".csv");
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                foreach (string line in File.ReadLines(path))
+                {
+                    if (line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    string[] parts = line.Split(',', 2, StringSplitOptions.TrimEntries);
+                    if (parts.Length == 2 && parts.All(part => part.Length > 0))
+                    {
+                        target.Add(new Asset(parts[0], parts[1]));
+                    }
+                }
+
+                return;
+            }
+        }
+
+        throw new FileNotFoundException($"Cannot find the asset list for '{zone}'.");
+    }
+}
