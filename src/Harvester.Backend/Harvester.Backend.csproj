@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <SQLiteDirectory>$(BaseIntermediateOutputPath)sqlite\$(Configuration)</SQLiteDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
+    <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
+    <EmbeddedResource Include="Gdt\*.sql" />
+    <None Include="$(SQLiteDirectory)\e_sqlite3.dll" Link="e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildSQLite" BeforeTargets="PrepareForBuild" Inputs="BuildSQLite.ps1" Outputs="$(SQLiteDirectory)\e_sqlite3.dll">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File BuildSQLite.ps1 &quot;$(SQLiteDirectory)&quot;" />
+  </Target>
+</Project>

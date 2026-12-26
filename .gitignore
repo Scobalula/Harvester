@@ -35,7 +35,8 @@
 *.db
 *.opendb
 .vs/
-/bin/
+bin/
+obj/
 
 # Xcode related files
 *.xcodeproj

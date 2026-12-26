@@ -1,1 +1,3 @@
-<Solution />
+<Solution>
+  <Project Path="Harvester.Backend/Harvester.Backend.csproj" />
+</Solution>
