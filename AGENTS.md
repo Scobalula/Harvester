@@ -8,10 +8,13 @@ If something is not obvious, then ask the user with a question.
 
 If writing README documentation, keep it dead simple, no sales pitches, etc.
 
+Avoid tests unless explicitly asked.
+
 - **Regex.** Regex is not a replacement for faithful parsing. Using it is a hack that can fail on anything outside of your test suite.
 - **Keep neighbouring code consistent.** For example - if you put brackets around if body, do same for else, even if else is 1 line.
 - **Assume word-wrap is enabled.** Keep statements, assignments, method calls, arguments, parameters, conditions, and expressions on one physical line. Split them only when there is a genuine readability reason. Object initializers are the exception and may span multiple lines.
 - **Use whitespace deliberately.** Separate logical sections with blank lines, and keep closely related operations together. Do not squash unrelated code together.
+- **Patterns.** Avoid overy-verbose exception, etc. patterns that cause the line size to explode. We're either catching an exception or we're not?
 - **Preserve this formatting when editing.** Do not reflow existing single-line code or remove intentional alignment. Do not apply a formatter that undoes these rules.
 - **Prefer clean and readable code that is self-explanatory.** Do not use default parameters. Give classes meaningful names instead of "Core" or "Helper". Ask how someone would interpret the code. Avoid insane ternaries.
 - **Class Layout:** Ensure classes strictly follow this ordering and have clean whitespace:
