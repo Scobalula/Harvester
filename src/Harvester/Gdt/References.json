@@ -347,9 +347,6 @@
     "xmodel": ["attachViewModel#", "attachWorldModel#", "frontendModel", "gunModel", "gunModel#", "handModel", "projectileModel", "projectileModelEnemy", "rocketModel", "stowedModel", "viewDamagedModel#", "worldClipModel", "worldDamagedModel#", "worldGlowingModel", "worldModel", "worldModel#", "mountedModel"],
     "weapon": ["grenadeWeapon", "altWeapon", "DualWieldWeapon", "splitWeapon", "standMountedWeapdef", "crouchMountedWeapdef", "proneMountedWeapdef"]
   },
-  "xcam": {
-    "scriptbundle": ["parent_scene"]
-  },
   "xmodel": {
     "physconstraints": ["physicsConstraints"],
     "physpreset": ["physicsPreset"],

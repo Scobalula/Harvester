@@ -38,6 +38,7 @@ public sealed class AssetResolver
         var dependencies = new FileDependencies(_sdk, _project, sources, database);
         var models       = new ModelReferences(sources, database);
         var animations   = new AnimationReferences(_sdk);
+        var cameras      = new CameraReferences(_sdk);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
@@ -113,19 +114,36 @@ public sealed class AssetResolver
                 }
 
                 entryIds.Add(asset, entry.Id);
+                if (entry.Gdf == "xcam")
+                {
+                    if (string.IsNullOrWhiteSpace(entry.Text("filename")))
+                    {
+                        missing.Add(asset);
+                    }
+                    else
+                    {
+                        QueueGdtReferences(pending, references, cameras.Read(asset, entry, files));
+                    }
+                }
+
                 foreach (var definition in WithParents(database, entry, entries))
                 {
+                    if (definition.Gdf == "xcam")
+                    {
+                        continue;
+                    }
+
                     var owner = definition.Id == entry.Id ? asset : new Asset(definition.Gdf, definition.Name);
                     int firstReference = fileReferences.Count;
                     bool useDeclaredMaterials = false;
-                    IReadOnlyList<AssetReference> animationReferences = [];
+                    IReadOnlyList<AssetReference> additionalReferences = [];
                     if (definition.Gdf == "xmodel")
                     {
                         useDeclaredMaterials = !models.Read(owner, definition, files, fileReferences);
                     }
                     else if (definition.Gdf == "xanim")
                     {
-                        animationReferences = animations.Read(owner, definition, files, fileReferences);
+                        additionalReferences = animations.Read(owner, definition, files, fileReferences);
                     }
                     else
                     {
@@ -141,11 +159,7 @@ public sealed class AssetResolver
                         }
                     }
 
-                    foreach (var reference in fields.Read(definition, useDeclaredMaterials).Concat(animationReferences))
-                    {
-                        references.Add(reference);
-                        pending.Enqueue(reference.Target);
-                    }
+                    QueueGdtReferences(pending, references, fields.Read(definition, useDeclaredMaterials).Concat(additionalReferences));
                 }
             }
         }
@@ -169,6 +183,15 @@ public sealed class AssetResolver
         {
             FileReferences = fileReferences.Distinct().ToArray()
         };
+    }
+
+    private static void QueueGdtReferences(Queue<Asset> pending, List<AssetReference> references, IEnumerable<AssetReference> found)
+    {
+        foreach (var reference in found)
+        {
+            references.Add(reference);
+            pending.Enqueue(reference.Target);
+        }
     }
 
     private static List<Asset> QueueFileReferences(Asset owner, Queue<Asset> pending, List<FileReference> references, int start)

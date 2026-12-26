@@ -20,7 +20,11 @@ public sealed record Asset
     /// </summary>
     /// <param name="type">The asset type.</param>
     /// <param name="name">The requested name.</param>
-    public Asset(string type, string name)
+    public Asset(string type, string name) : this(type, name, true)
+    {
+    }
+
+    private Asset(string type, string name, bool stripFxDirectory)
     {
         Type = type.Trim().ToLowerInvariant();
         int start = name.LastIndexOfAny([':', ']']) + 1;
@@ -32,7 +36,7 @@ public sealed record Asset
 
         if (Type == "fx")
         {
-            if (path.StartsWith("fx/", StringComparison.Ordinal))
+            if (stripFxDirectory && path.StartsWith("fx/", StringComparison.Ordinal))
             {
                 path = path[3..];
             }
@@ -46,6 +50,11 @@ public sealed record Asset
         ArgumentException.ThrowIfNullOrWhiteSpace(Type);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         Name = path;
+    }
+
+    internal static Asset FromEffectName(string name)
+    {
+        return new Asset("fx", name, false);
     }
 
     /// <summary>

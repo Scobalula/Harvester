@@ -148,7 +148,7 @@ internal sealed class AnimationReferences(string sdk)
                     string anchor = entry.Text(prefix + "useexistingnote");
                     if (anchor.Length == 0)
                     {
-                        frame = ReadFrame(value);
+                        frame = GdtField.ReadIntegerPrefix(value);
                     }
                     else if (!anchors.TryGetValue(anchor, out frame))
                     {
@@ -157,7 +157,7 @@ internal sealed class AnimationReferences(string sdk)
                             throw new InvalidDataException($"XAnim '{entry.Name}' has no notetrack '{anchor}' for '{prefix}useexistingnote'.");
                         }
 
-                        frame = ReadFrame(value);
+                        frame = GdtField.ReadIntegerPrefix(value);
                     }
                 }
 
@@ -260,17 +260,5 @@ internal sealed class AnimationReferences(string sdk)
         }
 
         return action.Contains("rumble", StringComparison.OrdinalIgnoreCase) ? new Asset("rumble", parameter) : null;
-    }
-
-    private static int ReadFrame(string value)
-    {
-        var text = value.AsSpan().TrimStart();
-        int length = text.Length > 0 && text[0] is '+' or '-' ? 1 : 0;
-        while (length < text.Length && char.IsAsciiDigit(text[length]))
-        {
-            length++;
-        }
-
-        return int.TryParse(text[..length], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int frame) ? frame : 0;
     }
 }
