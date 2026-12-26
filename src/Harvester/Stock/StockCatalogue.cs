@@ -70,7 +70,7 @@ public sealed class StockCatalogue : IDisposable
         }
 
         using var command = _connection.CreateCommand();
-        command.CommandText = "SELECT gdf, fingerprint FROM definitions WHERE name = $name AND (gdf = $gdf OR gdf IS NULL)";
+        command.CommandText = "SELECT DISTINCT gdf, fingerprint FROM definitions WHERE name = $name AND (gdf = $gdf OR gdf IS NULL)";
         command.Parameters.AddWithValue("$name", source.Entry.Name);
         command.Parameters.AddWithValue("$gdf", source.Entry.Gdf);
         using var reader = command.ExecuteReader();

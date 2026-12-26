@@ -12,19 +12,53 @@ try
 {
     string sdk = Path.GetFullPath(args[0]);
     var depots = InstalledDepot.Read(sdk);
-    var credentials = new AuthSessionDetails
+    string username = args[1].Trim();
+    while (true)
     {
-        Username            = args[1],
-        Password            = ReadPassword(),
-        IsPersistentSession = false,
-        Authenticator       = new UserConsoleAuthenticator()
-    };
+        if (username.Length == 0)
+        {
+            Console.Write("Steam account name: ");
+            username = Console.ReadLine()?.Trim() ?? string.Empty;
+            if (username.Length == 0)
+            {
+                return 1;
+            }
+        }
 
-    await using var steam = new SteamSession();
-    await steam.LoginAsync(credentials);
-    string path = await CatalogueBuilder.BuildAsync(sdk, depots, steam.IndexAsync);
-    Console.WriteLine($"Stock catalogue saved to {path}");
-    return 0;
+        string? password = ReadPassword();
+        if (password == null)
+        {
+            return 1;
+        }
+
+        if (password.Length == 0)
+        {
+            Console.WriteLine("No password entered. Try again.");
+            continue;
+        }
+
+        await using var steam = new SteamSession();
+        try
+        {
+            await steam.LoginAsync(new AuthSessionDetails
+            {
+                Username            = username,
+                Password            = password,
+                IsPersistentSession = false,
+                Authenticator       = new UserConsoleAuthenticator()
+            });
+        }
+        catch (AuthenticationException error) when (error.Result == SteamKit2.EResult.InvalidPassword)
+        {
+            Console.WriteLine("Steam rejected the account name or password. Try again or leave the account name empty to cancel.");
+            username = string.Empty;
+            continue;
+        }
+
+        string path = await CatalogueBuilder.BuildAsync(sdk, depots, steam.IndexAsync);
+        Console.WriteLine($"Stock catalogue saved to {path}");
+        return 0;
+    }
 }
 catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException
     or AuthenticationException or SteamKit2.SteamKitWebRequestException or SteamKit2.AsyncJobFailedException or HttpRequestException or TimeoutException or OperationCanceledException)
@@ -33,13 +67,19 @@ catch (Exception error) when (error is IOException or InvalidDataException or Fo
     return 1;
 }
 
-static string ReadPassword()
+static string? ReadPassword()
 {
-    Console.Write("Steam password: ");
+    Console.Write("Steam password (hidden, Esc to cancel): ");
     var password = new System.Text.StringBuilder();
     while (true)
     {
         var key = Console.ReadKey(true);
+        if (key.Key == ConsoleKey.Escape)
+        {
+            Console.WriteLine();
+            return null;
+        }
+
         if (key.Key == ConsoleKey.Enter)
         {
             Console.WriteLine();

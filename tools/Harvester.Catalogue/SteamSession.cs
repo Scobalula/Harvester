@@ -1,6 +1,5 @@
 using SteamKit2;
 using SteamKit2.Authentication;
-using SteamKit2.CDN;
 
 namespace Harvester.Catalogue;
 
@@ -32,6 +31,7 @@ internal sealed class SteamSession : IAsyncDisposable
         await _connected.Task.WaitAsync(TimeSpan.FromSeconds(45));
         var session = await _client.Authentication.BeginAuthSessionViaCredentialsAsync(credentials);
         var account = await session.PollingWaitForResultAsync();
+        Console.WriteLine("Signing in to Steam...");
         _client.GetHandler<SteamUser>()!.LogOn(new SteamUser.LogOnDetails
         {
             Username    = account.AccountName,
@@ -48,70 +48,35 @@ internal sealed class SteamSession : IAsyncDisposable
     public async Task IndexAsync(InstalledDepot depot, CatalogueWriter writer)
     {
         Console.WriteLine($"Indexing depot {depot.Id}, manifest {depot.Manifest}");
-        var content = _client.GetHandler<SteamContent>()!;
+        Console.WriteLine("Requesting depot access...");
         var key = await _client.GetHandler<SteamApps>()!.GetDepotDecryptionKey(depot.Id, InstalledDepot.AppId);
         if (key.Result != EResult.OK)
         {
             throw new IOException($"Cannot access depot {depot.Id} ({key.Result}).");
         }
 
-        var servers = await content.GetServersForSteamPipe();
-        var server = servers.FirstOrDefault(item => item.Type is "CDN" or "SteamCache" && !item.UseAsProxy && (item.AllowedAppIds.Length == 0 || item.AllowedAppIds.Contains(InstalledDepot.AppId)));
-        if (server?.Host == null)
+        Console.WriteLine("Requesting Steam content servers...");
+        var servers = await _client.GetHandler<SteamContent>()!.GetServersForSteamPipe();
+        var available = servers.Where(item => item.Type is "CDN" or "SteamCache" && !item.UseAsProxy && item.Host != null && (item.AllowedAppIds.Length == 0 || item.AllowedAppIds.Contains(InstalledDepot.AppId))).ToArray();
+        if (available.Length == 0)
         {
             throw new IOException("Steam returned no usable content server.");
         }
 
-        ulong code = await content.GetManifestRequestCode(depot.Id, InstalledDepot.AppId, depot.Manifest);
-        if (code == 0)
-        {
-            throw new IOException($"Steam denied manifest {depot.Manifest} for depot {depot.Id}.");
-        }
-
-        using var client = new Client(_client);
-        string? token = null;
-        DepotManifest manifest;
-        try
-        {
-            manifest = await client.DownloadManifestAsync(depot.Id, depot.Manifest, code, server, key.DepotKey);
-        }
-        catch (SteamKitWebRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.Forbidden)
-        {
-            var auth = await content.GetCDNAuthToken(InstalledDepot.AppId, depot.Id, server.Host);
-            if (auth.Result != EResult.OK)
-            {
-                throw new IOException($"Content server authorization failed ({auth.Result}).", error);
-            }
-
-            token = auth.Token;
-            manifest = await client.DownloadManifestAsync(depot.Id, depot.Manifest, code, server, key.DepotKey, null, token);
-        }
-
-
+        using var downloads = new DepotDownloads(_client, depot, available, key.DepotKey);
+        var manifest = await downloads.ManifestAsync();
         if (manifest.ManifestGID != depot.Manifest || manifest.DepotID != depot.Id || manifest.FilenamesEncrypted || manifest.Files is not { Count: > 0 })
         {
             throw new InvalidDataException($"Invalid Steam manifest for depot {depot.Id}.");
         }
 
+        Console.WriteLine($"Checking {manifest.Files.Count} manifest entries...");
         foreach (var file in manifest.Files)
         {
             if (!file.Flags.HasFlag(EDepotFileFlag.Directory))
             {
-                await writer.AddAsync(file.FileName, checked((long)file.TotalSize), file.FileHash, () => DownloadAsync(file));
+                await writer.AddAsync(file.FileName, checked((long)file.TotalSize), file.FileHash, () => downloads.FileAsync(file));
             }
-        }
-
-        async Task<byte[]> DownloadAsync(DepotManifest.FileData file)
-        {
-            var bytes = new byte[checked((int)file.TotalSize)];
-            foreach (var chunk in file.Chunks)
-            {
-                var buffer = new byte[chunk.UncompressedLength];
-                int length = await client.DownloadDepotChunkAsync(depot.Id, chunk, server, buffer, key.DepotKey, null, token);
-                buffer.AsSpan(0, length).CopyTo(bytes.AsSpan(checked((int)chunk.Offset)));
-            }
-
-            return bytes;
         }
     }
 

@@ -77,7 +77,7 @@ internal sealed class CatalogueWriter : IDisposable
         command.Parameters.Add("$gdf", SqliteType.Text);
         command.Parameters.Add("$hash", SqliteType.Text);
 
-        var names = _definitions.ToLookup(item => item.Name, StringComparer.OrdinalIgnoreCase);
+        var names = _definitions.DistinctBy(item => new { item.Name, item.Derived, item.Target }).ToLookup(item => item.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var definition in _definitions)
         {
             var root = definition;

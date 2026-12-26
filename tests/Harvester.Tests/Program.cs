@@ -54,6 +54,7 @@ try
     catalogue = await CatalogueBuilder.BuildAsync(sdk, depots, async (_, writer) =>
     {
         await writer.AddAsync("mixed.gdt", bytes.Length, SHA1.HashData(bytes), () => Task.FromResult(bytes));
+        await writer.AddAsync("duplicate.gdt", bytes.Length, SHA1.HashData(bytes), () => Task.FromResult(bytes));
         await writer.AddAsync("other.gdt", 3, SHA1.HashData("{ }"u8), () => throw new Exception("Unexpected download."));
     });
 
