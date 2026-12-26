@@ -62,8 +62,7 @@ try
 
     foreach (var asset in result.MissingOptional)
     {
-        string kind = asset.Type is "material" or "image" ? "camo" : "file";
-        Console.Error.WriteLine($"Warning — missing {kind} dependency {asset}");
+        Console.Error.WriteLine($"Warning — missing optional dependency {asset}");
     }
 
     foreach (var missing in result.Missing)

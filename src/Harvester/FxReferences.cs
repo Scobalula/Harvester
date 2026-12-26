@@ -2,7 +2,7 @@ using Harvester.Gdt;
 
 namespace Harvester;
 
-internal sealed class FxReferences(string path, string text, List<FileReference> references)
+internal sealed class FxReferences(string path, string text, List<FileReference> references, GdtDatabase database)
 {
     private static readonly HashSet<string> VisualFields = new(StringComparer.Ordinal)
     {
@@ -12,21 +12,25 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
 
     private readonly SourceTokens _tokens = new(text, "{};");
 
-    public bool Read()
+    public void Read()
     {
-        if (!_tokens.MoveNext() || !_tokens.Is("iwfx") || !_tokens.MoveNext() || !int.TryParse(_tokens.Value, out int version) || version is < 1 or > 3)
+        if (!_tokens.MoveNext() || !_tokens.Is("iwfx"))
         {
-            throw new InvalidDataException($"Unsupported FX header in '{path}'.");
+            throw new InvalidDataException($"Missing FX header in '{path}'.");
         }
 
-        bool complete = true;
+        if (!_tokens.MoveNext() || !int.TryParse(_tokens.Value, out int version) || version is < 1 or > 3)
+        {
+            throw new InvalidDataException($"Unsupported FX version in '{path}'.");
+        }
+
         bool inSegments = false;
         while (_tokens.MoveNext())
         {
             if (_tokens.Is("{"))
             {
                 inSegments = true;
-                complete &= ReadSegment();
+                ReadSegment();
             }
             else if (!inSegments)
             {
@@ -37,11 +41,9 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
                 throw new InvalidDataException($"Expected an FX segment in '{path}' at line {_tokens.Line}.");
             }
         }
-
-        return complete;
     }
 
-    private bool ReadSegment()
+    private void ReadSegment()
     {
         var flags = new HashSet<string>(StringComparer.Ordinal);
         var effects = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -55,7 +57,6 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
             bool isVisual = VisualFields.Contains(field);
             bool isFlags = field is "editorFlags" or "flags" or "extraFlags";
             bool isEffect = field is "fxOnImpact" or "fxOnDeath" or "emission" or "attachment";
-            ReadField(isVisual || isFlags || isEffect ? values : null);
             if (isVisual)
             {
                 if (visualType != null)
@@ -64,15 +65,33 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
                 }
 
                 visualType = field;
+                if (field == "dynamicLight2")
+                {
+                    foreach (var light in FxLightBlocks.Read(_tokens, path))
+                    {
+                        if (light.Cookie is { } cookie)
+                        {
+                            visuals.Add(cookie);
+                        }
+                    }
+
+                    continue;
+                }
+
+                ReadField(values);
                 visuals.AddRange(values);
             }
-            else if (isFlags)
+            else
             {
-                flags.UnionWith(values);
-            }
-            else if (isEffect && values.Count > 0)
-            {
-                effects[field] = values[0];
+                ReadField(isFlags || isEffect ? values : null);
+                if (isFlags)
+                {
+                    flags.UnionWith(values);
+                }
+                else if (isEffect && values.Count > 0)
+                {
+                    effects[field] = values[0];
+                }
             }
         }
 
@@ -83,7 +102,7 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
 
         if (visualType == null || flags.Contains("dontExport"))
         {
-            return true;
+            return;
         }
 
         AddEffect(effects, "emission");
@@ -100,6 +119,19 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
         if (flags.Contains("playAttached"))
         {
             AddEffect(effects, "attachment");
+        }
+
+        if (visualType == "lensFlare" && visuals.Count > 0)
+        {
+            string id = Guid.TryParseExact(visuals[0], "D", out var guid) ? guid.ToString("D") : Guid.Empty.ToString("D");
+            Add(visualType, "klf", id, true);
+            return;
+        }
+
+        if (visualType == "beamSource")
+        {
+            ReadBeams(visuals);
+            return;
         }
 
         foreach (string visual in visuals)
@@ -126,24 +158,56 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
                     break;
                 case "model":
                     Add(visualType, "xmodel", visual, false);
+                    if (flags.Contains("modelUsesPhysics") && NeedsDefaultPhysics(visual))
+                    {
+                        Add("modelUsesPhysics", "physpreset", "default", false);
+                    }
+
                     break;
                 case "runner":
                     Add(visualType, "fx", RemoveExtension(visual), true);
                     break;
+                case "dynamicLight":
+                    Add(visualType, "lightdescription", visual, false);
+                    break;
+                case "dynamicLight2":
+                    Add(visualType, "light", visual, true);
+                    break;
+                case "spotLight":
+                    Add(visualType, "light", visual, false);
+                    break;
             }
         }
+    }
 
-        if (visuals.Count == 0)
+    private void ReadBeams(List<string> names)
+    {
+        foreach (string name in names)
         {
-            return true;
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                continue;
+            }
+
+            var target = new Asset("beam", name);
+            var beam = database.FindEntry(target.Type, target.Name);
+            references.Add(new FileReference(path, "beamSource", target, beam == null));
+            if (beam != null && beam.Number("useVirtualTarget") == 0)
+            {
+                break;
+            }
+        }
+    }
+
+    private bool NeedsDefaultPhysics(string model)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+        {
+            return false;
         }
 
-        return visualType switch
-        {
-            "dynamicLight" or "dynamicLight2" or "lensFlare" or "spotLight" => false,
-            "model" => !flags.Contains("modelUsesPhysics"),
-            _ => true
-        };
+        var target = new Asset("xmodel", model);
+        return database.FindEntry(target.Type, target.Name) is { } entry && entry.Text("physicsPreset").Length == 0;
     }
 
     private void ReadField(List<string>? values)

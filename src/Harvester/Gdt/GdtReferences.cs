@@ -33,6 +33,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
         IEnumerable<AssetReference> additional = type switch
         {
             "xmodel" => ModelMaterials(entry),
+            "lightdescription" => LightReferences(entry),
             "weaponcamo" => CamoMaterials(entry),
             "weaponcamotable" => CamoTables(entry),
             _ => []
@@ -41,6 +42,16 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
         foreach (var reference in additional)
         {
             yield return reference;
+        }
+    }
+
+    private static IEnumerable<AssetReference> LightReferences(GdtEntry entry)
+    {
+        string field = entry.Text("def").Length > 0 ? "def" : "lightDefName";
+        string name = entry.Text(field);
+        if (LightCookie.IsUsed(entry.Text("PRIMARY_TYPE"), name))
+        {
+            yield return new AssetReference(entry.Id, field, new Asset("light", name));
         }
     }
 

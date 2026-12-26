@@ -6,8 +6,15 @@ internal sealed class AssetSources(string sdk, string project)
 {
     private static readonly string[] LodFields = ["filename", "mediumLod", "lowLod", "lowestLod", "lod4File", "lod5File", "lod6File", "lod7File"];
 
+    public LensFlareLibrary LensFlares { get; } = new(sdk);
+
     public SourceFile? FindFileAsset(Asset asset)
     {
+        if (asset.Type == "klf" && LensFlares.Find(asset.Name) is { } flare)
+        {
+            return new SourceFile(asset, flare.Path, true);
+        }
+
         string? path = asset.Type switch
         {
             "fx" => $"fx/{asset.Name}.efx",

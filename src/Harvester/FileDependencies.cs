@@ -1,17 +1,42 @@
 using System.Text.Json;
+using Harvester.Gdt;
 
 namespace Harvester;
 
-internal sealed class FileDependencies(string sdk, AssetSources sources)
+internal sealed class FileDependencies(string sdk, string project, AssetSources sources, GdtDatabase database)
 {
     private static readonly string[] BehaviorAttributes = ["children", "id", "type", "interruptName", "scriptFunction", "cooldownmin", "cooldownmax", "percentChance", "actionTimeMax", "ActionName", "ASMStateName", "loopingAction", "actionNotify", "fileName", "StartFunction", "UpdateFunction", "TerminateFunction", "BehaviorStateMachine"];
+    private readonly FxLightIndex _lights = new(sdk, project);
+
+    public SourceFile? FindEmbeddedLight(Asset asset)
+    {
+        var light = _lights.Find(asset.Name);
+        return light == null ? null : new SourceFile(asset, light.Path, true);
+    }
 
     public bool Read(SourceFile file, List<FileReference> references, Queue<SourceFile> linked)
     {
         switch (file.Owner.Type)
         {
             case "fx":
-                return new FxReferences(file.Path, ReadText(file.Path), references).Read();
+                new FxReferences(file.Path, ReadText(file.Path), references, database).Read();
+                return true;
+            case "lightdescription":
+                if (_lights.Find(file.Owner.Name)?.Cookie is { } cookie)
+                {
+                    references.Add(new FileReference(file.Path, "dynamicLight2", new Asset("light", cookie), true));
+                }
+
+                return true;
+            case "klf":
+                var flare = sources.LensFlares.Find(file.Owner.Name)!;
+                AddLensFlareImage(file, "grimeName", flare.Grime, references);
+                foreach (string texture in flare.Textures)
+                {
+                    AddLensFlareImage(file, "textureName", texture, references);
+                }
+
+                return true;
             case "animmappingtable":
                 ReadAnimations(file.Path, references);
                 return true;
@@ -31,11 +56,19 @@ internal sealed class FileDependencies(string sdk, AssetSources sources)
         }
     }
 
-    private static string ReadText(string path)
+    internal static string ReadText(string path)
     {
         string text = File.ReadAllText(path);
         int end = text.IndexOf('\0');
         return end < 0 ? text : text[..end];
+    }
+
+    private static void AddLensFlareImage(SourceFile file, string field, string image, List<FileReference> references)
+    {
+        if (!string.IsNullOrWhiteSpace(image) && !image.Equals("$white", StringComparison.OrdinalIgnoreCase))
+        {
+            references.Add(new FileReference(file.Path, field, new Asset("image", image), false));
+        }
     }
 
     private static void ReadAnimations(string path, List<FileReference> references)

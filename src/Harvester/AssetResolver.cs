@@ -35,23 +35,25 @@ public sealed class AssetResolver
         var lists        = new AssetList(_sdk, _project, _language);
         var sources      = new AssetSources(_sdk, _project);
         var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
-        var dependencies = new FileDependencies(_sdk, sources);
+        var dependencies = new FileDependencies(_sdk, _project, sources, database);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
         var ignored  = new HashSet<Asset>();
-        var required = new HashSet<Asset>();
+        var roots    = new HashSet<Asset>();
 
         var entries        = new Dictionary<long, GdtEntry>();
+        var entryIds       = new Dictionary<Asset, long>();
         var references     = new List<AssetReference>();
         var fileReferences = new List<FileReference>();
+        var fileTargets    = new Dictionary<Asset, List<Asset>>();
         var files          = new List<SourceFile>();
         var missingSources = new List<SourceFile>();
         var pending        = new Queue<Asset>();
 
         foreach (Asset root in lists.Read(lines))
         {
-            required.Add(root);
+            roots.Add(root);
             pending.Enqueue(root);
             while (pending.TryDequeue(out var asset))
             {
@@ -66,7 +68,14 @@ public sealed class AssetResolver
                     continue;
                 }
 
-                if (sources.FindFileAsset(asset) is { } file)
+                var file = sources.FindFileAsset(asset);
+                var entry = file == null ? database.FindEntry(asset, lists.BundleTypes) : null;
+                if (file == null && entry == null && asset.Type == "lightdescription")
+                {
+                    file = dependencies.FindEmbeddedLight(asset);
+                }
+
+                if (file != null)
                 {
                     if (!File.Exists(file.Path))
                     {
@@ -88,7 +97,13 @@ public sealed class AssetResolver
                             var reference = fileReferences[i];
                             if (!reference.IsOptional)
                             {
-                                required.Add(reference.Target);
+                                if (!fileTargets.TryGetValue(asset, out var targets))
+                                {
+                                    targets = [];
+                                    fileTargets.Add(asset, targets);
+                                }
+
+                                targets.Add(reference.Target);
                             }
 
                             pending.Enqueue(reference.Target);
@@ -98,7 +113,6 @@ public sealed class AssetResolver
                     continue;
                 }
 
-                var entry = database.FindEntry(asset, lists.BundleTypes);
                 if (entry == null)
                 {
                     var destination = lists.IsShipped(asset) ? ignored : missing;
@@ -106,17 +120,13 @@ public sealed class AssetResolver
                     continue;
                 }
 
+                entryIds.Add(asset, entry.Id);
                 foreach (var definition in WithParents(database, entry, entries))
                 {
                     var owner = definition.Id == entry.Id ? asset : new Asset(definition.Gdf, definition.Name);
                     files.AddRange(sources.Read(owner, definition));
                     foreach (var reference in fields.Read(definition))
                     {
-                        if (definition.Gdf != "weaponcamo" || reference.Target.Type is not ("material" or "image"))
-                        {
-                            required.Add(reference.Target);
-                        }
-
                         references.Add(reference);
                         pending.Enqueue(reference.Target);
                     }
@@ -124,6 +134,7 @@ public sealed class AssetResolver
             }
         }
 
+        var required = RequiredAssets(roots, fileTargets, entryIds, entries, references);
         var optional = missing.Except(required).ToHashSet();
         missing.ExceptWith(optional);
         foreach (var file in missingSources)
@@ -142,6 +153,59 @@ public sealed class AssetResolver
         {
             FileReferences = fileReferences.Distinct().ToArray()
         };
+    }
+
+    private static HashSet<Asset> RequiredAssets(HashSet<Asset> roots, Dictionary<Asset, List<Asset>> fileTargets, Dictionary<Asset, long> entryIds, Dictionary<long, GdtEntry> entries, List<AssetReference> references)
+    {
+        var gdtTargets = references.ToLookup(reference => reference.EntryId);
+        var visitedEntries = new HashSet<long>();
+        var required = new HashSet<Asset>();
+        var pending = new Queue<Asset>(roots);
+        while (pending.TryDequeue(out var asset))
+        {
+            if (!required.Add(asset))
+            {
+                continue;
+            }
+
+            if (fileTargets.TryGetValue(asset, out var targets))
+            {
+                foreach (var target in targets)
+                {
+                    pending.Enqueue(target);
+                }
+            }
+
+            if (!entryIds.TryGetValue(asset, out long id))
+            {
+                continue;
+            }
+
+            while (visitedEntries.Add(id))
+            {
+                var entry = entries[id];
+                foreach (var reference in gdtTargets[id])
+                {
+                    string type = reference.Target.Type;
+                    bool optionalCamo = entry.Gdf == "weaponcamo" && type is "material" or "image";
+                    bool optionalEffect = type == "fx" && (GdtDatabase.WeaponTypes.Contains(entry.Gdf) || entry.Gdf is "attachment" or "attachmentunique");
+                    bool optionalCookie = entry.Gdf == "lightdescription" && type == "light";
+                    if (!optionalCamo && !optionalEffect && !optionalCookie)
+                    {
+                        pending.Enqueue(reference.Target);
+                    }
+                }
+
+                if (entry.ParentId is not long parent)
+                {
+                    break;
+                }
+
+                id = parent;
+            }
+        }
+
+        return required;
     }
 
     private static void ReadFiles(FileDependencies dependencies, SourceFile root, List<SourceFile> files, List<FileReference> references)
