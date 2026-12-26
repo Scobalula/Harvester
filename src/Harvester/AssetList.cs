@@ -6,8 +6,28 @@ internal sealed class AssetList(string sdk, string project, string language)
     private readonly HashSet<Asset> _ignored       = [];
     private readonly HashSet<Asset> _shipped       = [];
 
+    private readonly SortedSet<string> _bundleTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "scriptbundle"
+    };
+
+    public IReadOnlySet<string> BundleTypes => _bundleTypes;
+
     public IEnumerable<Asset> Read(IEnumerable<string> lines)
     {
+        string defaults = Path.Combine(sdk, "share", "zone_source", "default.class");
+        if (File.Exists(defaults))
+        {
+            foreach (string line in File.ReadLines(defaults))
+            {
+                string declaration = line.TrimStart();
+                if (declaration.StartsWith(">scriptbundle,", StringComparison.OrdinalIgnoreCase))
+                {
+                    _bundleTypes.Add(declaration.Split(',')[1].Trim().ToLowerInvariant());
+                }
+            }
+        }
+
         foreach (string line in lines)
         {
             if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("//", StringComparison.Ordinal))
@@ -25,6 +45,9 @@ internal sealed class AssetList(string sdk, string project, string language)
             string name = parts[1];
             switch (type)
             {
+                case ">scriptbundle":
+                    _bundleTypes.Add(name.ToLowerInvariant());
+                    break;
                 case "ignore":
                 case "ignore_permanent":
                 case "ignore_missing_shipped":
@@ -48,12 +71,17 @@ internal sealed class AssetList(string sdk, string project, string language)
 
     public bool IsIgnored(Asset asset)
     {
-        return _ignoredTypes.Contains(asset.Type) || _ignored.Contains(asset);
+        return Contains(_ignored, asset) || _ignoredTypes.Contains(asset.Type) || (BundleTypes.Contains(asset.Type) && _ignoredTypes.Contains("scriptbundle"));
     }
 
     public bool IsShipped(Asset asset)
     {
-        return _shipped.Contains(asset);
+        return Contains(_shipped, asset);
+    }
+
+    private bool Contains(HashSet<Asset> list, Asset asset)
+    {
+        return list.Contains(asset) || (BundleTypes.Contains(asset.Type) && list.Contains(new Asset("scriptbundle", asset.Name)));
     }
 
     private void Load(string zone, HashSet<Asset> target)

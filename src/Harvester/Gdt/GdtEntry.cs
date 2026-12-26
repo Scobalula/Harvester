@@ -13,6 +13,11 @@ namespace Harvester.Gdt;
 /// <param name="Fields">The effective field values, including inherited values.</param>
 public sealed record GdtEntry(long Id, string Name, string Gdf, string SourcePath, int Sequence, int EndLine, long? ParentId, IReadOnlyDictionary<string, object?> Fields)
 {
+    internal int Number(string key)
+    {
+        return Convert.ToInt32(Fields.GetValueOrDefault(key));
+    }
+
     internal string Text(string key)
     {
         return Fields.GetValueOrDefault(key) as string ?? string.Empty;

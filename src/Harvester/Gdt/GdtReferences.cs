@@ -3,77 +3,128 @@ using System.Text.RegularExpressions;
 
 namespace Harvester.Gdt;
 
-internal sealed class GdtReferences(string sdk)
+internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlySet<string> bundleTypes)
 {
     private static readonly Dictionary<string, Dictionary<string, string>> Targets = LoadTargets();
     private readonly MaterialTextures _textures = new(sdk);
+    private readonly BundleReferences _bundles  = new(database);
 
     public IEnumerable<AssetReference> Read(GdtEntry entry)
     {
         string type = GdtDatabase.WeaponTypes.Contains(entry.Gdf) ? "weapon" : entry.Gdf;
-        if (Targets.TryGetValue(type, out var fields))
+        foreach (var reference in ReadFields(entry, type))
         {
-            foreach (var (key, value) in entry.Fields)
+            yield return reference;
+        }
+
+        if (type == "weapon")
+        {
+            var emptyVariant = entry.Fields.FirstOrDefault(field => field.Key.StartsWith("acv_", StringComparison.OrdinalIgnoreCase) && field.Value is "");
+            if (emptyVariant.Key != null)
             {
-                if (value is not string text || string.IsNullOrWhiteSpace(text))
-                {
-                    continue;
-                }
+                yield return new AssetReference(entry.Id, emptyVariant.Key, new Asset("attachmentcosmeticvariant", "defaultattachmentcosmeticvariant"));
+            }
 
-                string pattern = Regex.Replace(key, "[0-9]+", "#");
-                if (!fields.TryGetValue(pattern, out string? target))
-                {
-                    continue;
-                }
-
-                if (type == "material" && target == "image" && !_textures.Uses(entry.Text("materialType"), key))
-                {
-                    continue;
-                }
-
-                if (target == "material" && type is "beam" or "flametable" or "laser" or "tracer")
-                {
-                    text = "el/" + text;
-                }
-
-                yield return new AssetReference(entry.Id, key, new Asset(target, text));
+            if (entry.Number("bShowModelInEachHand") != 0 && entry.Number("customBool4") != 0 && entry.Text("worldModel") is { Length: > 0 } model)
+            {
+                yield return new AssetReference(entry.Id, "worldModel", new Asset("xmodel", model + "_left"));
             }
         }
 
-        if (type == "xmodel")
+        IEnumerable<AssetReference> additional = type switch
         {
-            foreach (var reference in ModelMaterials(entry))
-            {
-                yield return reference;
-            }
+            "xmodel" => ModelMaterials(entry),
+            "weaponcamo" => CamoMaterials(entry),
+            "weaponcamotable" => CamoTables(entry),
+            _ => []
+        };
+
+        foreach (var reference in additional)
+        {
+            yield return reference;
+        }
+    }
+
+    private IEnumerable<AssetReference> ReadFields(GdtEntry entry, string type)
+    {
+        bool bundle    = type == "scriptbundle" || bundleTypes.Contains(type);
+        bool animation = type is "xcam" or "xanim" or "sanim";
+        Targets.TryGetValue(type, out var fields);
+        if (fields == null && !bundle && !animation)
+        {
+            yield break;
         }
 
-        if (type == "weaponcamo")
+        foreach (var (key, value) in entry.Fields)
         {
-            foreach (var reference in CamoMaterials(entry))
+            if (value is not string text || string.IsNullOrWhiteSpace(text))
             {
-                yield return reference;
+                continue;
             }
-        }
 
-        if (type == "weaponcamotable")
-        {
-            int count = Convert.ToInt32(entry.Fields["numCamoTables"]);
-            for (int i = 1; i <= count; i++)
+            string pattern = Regex.Replace(key, "[0-9]+", "#").ToLowerInvariant();
+            string? target = fields?.GetValueOrDefault(pattern);
+            if (animation && target == null && !text.Equals("None", StringComparison.OrdinalIgnoreCase))
             {
-                string key = $"table_{i:00}_name";
-                if (entry.Text(key) is { Length: > 0 } name)
+                target = GdtField.NoteTarget(entry, key);
+            }
+
+            if (bundle && target == null && text != "0")
+            {
+                target = _bundles.Target(key, text);
+            }
+
+            if (target == null || !GdtField.IsActive(entry, key, pattern))
+            {
+                continue;
+            }
+
+            if (type == "material" && target == "image" && !_textures.Uses(entry.Text("materialType"), key))
+            {
+                continue;
+            }
+
+            if (target == "weapon" && type == "aitype")
+            {
+                text = text.Split('+')[0];
+            }
+            else if (target == "weapon" && pattern is "altweapon" or "dualwieldweapon" or "splitweapon")
+            {
+                if (Regex.IsMatch(entry.Name, "_(mp|cp|zm)$") && !Regex.IsMatch(text, "_(mp|cp|zm)$", RegexOptions.IgnoreCase))
                 {
-                    yield return new AssetReference(entry.Id, key, new Asset("weaponcamo", name));
+                    text += entry.Name[^3..];
                 }
+            }
+            else if (target == "material" && type is "customizationcolor" or "duprenderbundle")
+            {
+                text = "mc/" + text;
+            }
+            else if (target == "material" && type is "beam" or "flametable" or "laser" or "tracer")
+            {
+                text = "el/" + text;
+            }
+
+            yield return new AssetReference(entry.Id, key, new Asset(target, text));
+        }
+    }
+
+    private static IEnumerable<AssetReference> CamoTables(GdtEntry entry)
+    {
+        int count = entry.Number("numCamoTables");
+        for (int i = 1; i <= count; i++)
+        {
+            string key = $"table_{i:00}_name";
+            if (entry.Text(key) is { Length: > 0 } name)
+            {
+                yield return new AssetReference(entry.Id, key, new Asset("weaponcamo", name));
             }
         }
     }
 
     private static IEnumerable<AssetReference> CamoMaterials(GdtEntry entry)
     {
-        int first = Convert.ToInt32(entry.Fields["baseIndex"]);
-        int count = Convert.ToInt32(entry.Fields["numCamos"]);
+        int first = entry.Number("baseIndex");
+        int count = entry.Number("numCamos");
         for (int set = 1; set <= count; set++)
         {
             for (int slot = 1; slot <= 2; slot++)
@@ -91,7 +142,7 @@ internal sealed class GdtReferences(string sdk)
                     yield return new AssetReference(entry.Id, normal, new Asset("image", image));
                 }
 
-                int bases = Convert.ToInt32(entry.Fields.GetValueOrDefault(prefix + "numBaseMaterials"));
+                int bases = entry.Number(prefix + "numBaseMaterials");
                 for (int i = 1; i <= bases; i++)
                 {
                     string baseKey = prefix + "base_material_" + i;

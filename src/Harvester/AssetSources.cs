@@ -11,6 +11,7 @@ internal sealed class AssetSources(string sdk, string project)
         string? path = asset.Type switch
         {
             "fx" => $"fx/{asset.Name}.efx",
+            "streamerhint" => $"streamerhints/{asset.Name}.sth",
             "behaviortree" => $"behavior/{asset.Name}",
             "animstatemachine" => $"animstatemachines/{asset.Name}",
             "animmappingtable" or "animselectortable" => $"animtables/{asset.Name}",
@@ -28,6 +29,12 @@ internal sealed class AssetSources(string sdk, string project)
 
     public IEnumerable<SourceFile> Read(Asset asset, GdtEntry entry)
     {
+        if (asset.Type == "weaponfull")
+        {
+            yield return new SourceFile(asset, FindRaw("gamedata/weapons/common/attachmenttable.csv"), true);
+            yield return new SourceFile(asset, FindRaw("gamedata/weapons/common/attachmentmappingstable.csv"), true);
+        }
+
         if (entry.Text("csvInclude") is { Length: > 0 } include)
         {
             string package = Path.ChangeExtension(include, ".zpkg");
@@ -50,8 +57,42 @@ internal sealed class AssetSources(string sdk, string project)
 
     private IEnumerable<string> Paths(GdtEntry entry)
     {
+        if (GdtDatabase.WeaponTypes.Contains(entry.Gdf) && entry.Text("weaponType") is "bullet" or "projectile" or "gas")
+        {
+            if (entry.Text("aiVsAiAccuracyGraph") is { Length: > 0 } ai)
+            {
+                yield return FindRaw(Path.Combine("accuracy", "aivsai", ai));
+            }
+
+            if (entry.Text("aiVsPlayerAccuracyGraph") is { Length: > 0 } player)
+            {
+                yield return FindRaw(Path.Combine("accuracy", "aivsplayer", player));
+            }
+        }
+
         switch (entry.Gdf)
         {
+            case "emblem":
+                if (entry.Text("emblemMap") is { Length: > 0 } emblem)
+                {
+                    yield return emblem.Split(',')[0];
+                }
+
+                break;
+            case "bonuszmdata":
+                if (entry.Text("weaponsTable") is { Length: > 0 } weapons)
+                {
+                    yield return FindRaw(Path.Combine("gamedata", "tables", "cpzm", weapons));
+                }
+
+                break;
+            case "vehiclesounddef":
+                if (entry.Text("engineGraph") is { Length: > 0 } engine)
+                {
+                    yield return FindRaw(Path.Combine("vehicle", engine));
+                }
+
+                break;
             case "xmodel":
                 string map = entry.Text("CollisionMap");
                 string mapPath = FindRaw(Path.Combine("collmaps", map.Length == 0 ? entry.Name + ".map" : map));
@@ -149,6 +190,11 @@ internal sealed class AssetSources(string sdk, string project)
 
     private static IEnumerable<string> ImagePaths(GdtEntry entry)
     {
+        if (entry.Text("mipMask") is { Length: > 0 } mask)
+        {
+            yield return mask.Split(',')[0];
+        }
+
         string[] fields = entry.Text("type") == "composite" ? ["compositeImage1", "compositeImage2", "compositeImage3", "compositeImage4"] : ["baseImage"];
         foreach (string field in fields)
         {

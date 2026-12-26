@@ -57,6 +57,11 @@ try
         Console.WriteLine($"Ignored {ignored}");
     }
 
+    foreach (var asset in result.MissingOptional)
+    {
+        Console.Error.WriteLine($"Warning — missing camo dependency {asset}");
+    }
+
     foreach (var missing in result.Missing)
     {
         Console.Error.WriteLine($"Unresolved {missing}");
@@ -77,7 +82,7 @@ try
         }
     }
 
-    Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files");
+    Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files, {result.MissingOptional.Count} warnings");
     return result.Missing.Count == 0 && missingFiles == 0 ? 0 : 2;
 }
 catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException)

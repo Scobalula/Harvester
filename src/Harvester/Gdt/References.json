@@ -2,6 +2,9 @@
   "accolade": {
     "image": ["image_rewardImage"]
   },
+  "accoladelist": {
+    "accolade": ["accolade#"]
+  },
   "aiassassination": {
     "xanim": ["attackerAlternateFrontAnim", "attackerBackAnim", "attackerFrontAnim", "attackerLeftAnim", "attackerLoserAlternateFrontAnim", "attackerLoserBackAnim", "attackerLoserFrontAnim", "attackerLoserLeftAnim", "attackerLoserRightAnim", "attackerRightAnim", "defenderWinnerAlternateFrontAnim", "defenderWinnerBackAnim", "defenderWinnerFrontAnim", "defenderWinnerLeftAnim", "defenderWinnerRightAnim", "victimAlternateFrontAnim", "victimBackAnim", "victimFrontAnim", "victimLeftAnim", "victimRightAnim"]
   },
@@ -19,14 +22,11 @@
     "aimtable": ["aimTable"],
     "ainames": ["randomName"],
     "aitype": ["femaleVersion"],
-    "bulletweapon": ["sidearm"],
     "character": ["character#"],
     "footsteptable": ["footstepTable"],
     "fx": ["sniperGlintFX"],
-    "grenadeweapon": ["ammoPouch", "grenadeWeapon"],
     "image": ["tacticalModeIcon"],
-    "meleeweapon": ["meleeweapon"],
-    "weapon": ["primaryweapon#"]
+    "weapon": ["primaryweapon#", "secondaryweapon", "sidearm", "ammoPouch", "grenadeWeapon", "meleeweapon"]
   },
   "attachmentcosmeticvariant": {
     "image": ["acv#_uiMaterial"],
@@ -40,7 +40,8 @@
     "tracer": ["enemyTracerType", "tracerType"],
     "weaponcamo": ["camo"],
     "xanim": ["adsAltDropAnim", "adsAltRaiseAnim", "adsDownAnim", "adsFireAnim", "adsFireIntroAnim", "adsLastShotAnim", "adsRechamberAnim", "adsUpAnim", "adsUpOtherScopeAnim", "altDropAnim", "altRaiseAnim", "castAbility", "castIn", "castLoop", "castOut", "contFireInAnim", "contFireLoopAnim", "contFireOutAnim", "crawlBackAnim", "crawlEmptyBackAnim", "crawlEmptyForwardAnim", "crawlEmptyInAnim", "crawlEmptyLeftAnim", "crawlEmptyOutAnim", "crawlEmptyRightAnim", "crawlForwardAnim", "crawlInAnim", "crawlLeftAnim", "crawlOutAnim", "crawlRightAnim", "doubleJumpCancel", "doubleJumpIn", "doubleJumpLoop", "doubleJumpOut", "dropAnim", "emptyDropAnim", "emptyIdleAnim", "emptyRaiseAnim", "fallAnim", "fireAnim", "fireDelayAnim", "fireIntroAnim", "firstRaiseAnim", "holdFireAnim", "idleAnim", "jukeBackwardADSAnim", "jukeBackwardAnim", "jukeForwardADSAnim", "jukeForwardAnim", "jukeLeftADSAnim", "jukeLeftAnim", "jukeRightADSAnim", "jukeRightAnim", "jumpAnim", "jumpLandAnim", "lastShotAnim", "leap_cancel", "leap_in", "leap_loop", "leap_out", "lowReadyInAnim", "lowReadyLoopAnim", "lowReadyOutAnim", "meleeAltAnim", "meleeAnim", "meleeAnimEmpty", "meleeChainStrike#", "meleeChargeAltAnim", "meleeChargeAnim", "meleeChargeAnimAbove", "meleeChargeAnimFatal", "meleeChargeAnimHit", "meleeChargeAnimMiss", "meleeMissAnim", "meleePowerAnim", "quickDropAnim", "quickRaiseAnim", "raiseAnim", "rechamberAnim", "reloadAnim", "reloadEmptyAnim", "reloadEndAnim", "reloadQuickAnim", "reloadQuickEmptyAnim", "reloadStartAnim", "slide_in", "slide_in_air", "slide_loop", "slide_out", "sprintInAnim", "sprintInEmptyAnim", "sprintLoopAnim", "sprintLoopEmptyAnim", "sprintOutAnim", "sprintOutEmptyAnim", "swimCombatAdsFire", "swimCombatFire", "swimCombatIdle", "swimCombatIdleIn", "swimCombatOut", "swimDiveIn", "swimDiveLoop", "swimDiveOut", "swimDrop", "swimIdleLoop", "swimMovingBackward", "swimMovingForward", "swimMovingIn", "swimMovingLeft", "swimMovingOut", "swimMovingRight", "swimQuickRaise", "swimRaise", "swimSprintIn", "swimSprintLoop", "swimSprintOut", "swimSprintSurfaceLoop", "swimTransitionFromLand", "swimTransitionToLand", "trmInAnim", "trmInLowAnim", "trmOutAnim", "trmOutLowAnim", "trmOverAnim", "trmOverLeftAnim", "trmOverRightAnim", "walkAnim", "wallRunInAnim", "wallRunLoopAnim", "wallRunOutAnim"],
-    "xmodel": ["attachViewModel#", "attachWorldModel#", "attachment#_viewModelADS_model#", "attachment#_viewModel_model#", "attachment#_worldModel_model#"]
+    "xmodel": ["attachViewModel#", "attachWorldModel#", "attachment#_viewModelADS_model#", "attachment#_viewModel_model#", "attachment#_worldModel_model#"],
+    "weapon": ["DualWieldWeapon", "altWeapon"]
   },
   "beam": {
     "fx": ["beamEffect", "blockedEffect", "deathEffect", "originEffect", "targetEffect"],
@@ -63,19 +64,31 @@
     "xmodel": ["J_Backpack", "J_ChestGear_LE", "J_ChestGear_RI", "J_FrontPack", "J_FrontPackLow", "J_GearFront_LE", "J_GearFront_RI", "J_GearRear_LE", "J_GearRear_RI", "J_GearSideRear_LE", "J_GearSideRear_RI", "J_GearSide_LE", "J_GearSide_RI", "J_Helmet", "body", "gear", "hat", "head", "legDmg#", "misc#", "shadowCharacter", "torsoDmg#", "viewmodel"],
     "xmodelalias": ["bodyAlias", "gearAlias", "gibSpawn#_Alias", "hatAlias", "headAlias", "headAliasZombie", "legDmg#_Alias", "torsoDmg#_Alias"]
   },
+  "charactercustomizationtable": {
+    "playerbodytype": ["bodyType#"],
+    "playerhead": ["head#"]
+  },
+  "codfuanims": {
+    "xanim": ["CodFuAnim#"]
+  },
   "collectible": {
     "image": ["image_uiMaterial", "image_uiMaterialLarge"],
     "xmodel": ["xmodel_uiModel", "xmodel_uiModelWithStand"]
+  },
+  "collectiblelist": {
+    "collectible": ["collectible#"]
   },
   "containers": {
     "scriptbundle": ["TheEffectBundle"],
     "xmodel": ["model"]
   },
   "customizationcolor": {
-    "image": ["iconImage"]
+    "image": ["iconImage", "p#_camo_mask_#", "p#_c#_camo_detail_normal"],
+    "material": ["p#_base_material_#", "p#_c#_camo_material"]
   },
   "destructiblecharacterdef": {
-    "xmodel": ["ignore_model"]
+    "xmodel": ["piece#_detachmodel", "piece#_gibmodel"],
+    "fx": ["piece#_gibdynentfx", "piece#_gibfx"]
   },
   "destructibledef": {
     "destructiblepiece": ["piece#"],
@@ -94,6 +107,9 @@
     "material": ["door_key_icon"],
     "xmodel": ["door_key_model", "model"]
   },
+  "duprenderbundle": {
+    "material": ["s#_dupfb_mc_material", "s#_fb_mc_material", "s#_sonar_mc_material"]
+  },
   "entityfximpacts": {
     "fx": ["armorHeavyBody", "armorHeavyBodyFatal", "armorHeavyHead", "armorHeavyHeadFatal", "armorHeavyLimb", "armorHeavyLimbFatal", "armorLightBody", "armorLightBodyFatal", "armorLightHead", "armorLightHeadFatal", "armorLightLimb", "armorLightLimbFatal", "fleshBody", "fleshBodyFatal", "fleshCorpseBody", "fleshCorpseBodyFatal", "fleshCorpseHead", "fleshCorpseHeadFatal", "fleshCorpseLimb", "fleshCorpseLimbFatal", "fleshHead", "fleshHeadFatal", "fleshLimb", "fleshLimbFatal", "powerArmorBody", "powerArmorBodyFatal", "powerArmorHead", "powerArmorHeadFatal", "powerArmorLimb", "powerArmorLimbFatal", "robotBossBody", "robotBossBodyFatal", "robotBossHead", "robotBossHeadFatal", "robotBossLimb", "robotBossLimbFatal", "robotHeavyBody", "robotHeavyBodyFatal", "robotHeavyHead", "robotHeavyHeadFatal", "robotHeavyLimb", "robotHeavyLimbFatal", "robotLightBody", "robotLightBodyFatal", "robotLightHead", "robotLightHeadFatal", "robotLightLimb", "robotLightLimbFatal", "skeletonBody", "skeletonBodyFatal", "skeletonHead", "skeletonHeadFatal", "skeletonLimb", "skeletonLimbFatal", "zombieBody", "zombieBodyFatal", "zombieHead", "zombieHeadFatal", "zombieLimb", "zombieLimbFatal"]
   },
@@ -107,13 +123,17 @@
     "surfacesounddef": ["footstep_crouch_run", "footstep_crouch_walk", "footstep_ladder_hand", "footstep_prone", "footstep_run", "footstep_sprint", "footstep_walk"]
   },
   "fxcharacterdef": {
-    "xmodel": ["ignore_model"]
+    "fx": ["effect#_fx"]
   },
   "gallery_image": {
     "image": ["image_image"]
   },
+  "gallery_imagelist": {
+    "gallery_image": ["gallery_image#"]
+  },
   "gibcharacterdef": {
-    "xmodel": ["ignore_model"]
+    "xmodel": ["head_gibmodel", "leftarm_gibmodel", "leftleg_gibmodel", "rightarm_gibmodel", "rightleg_gibmodel"],
+    "fx": ["annihilate_gibfx", "head_gibdynentfx", "head_gibfx", "leftarm_gibdynentfx", "leftarm_gibfx", "leftleg_gibdynentfx", "leftleg_gibfx", "rightarm_gibdynentfx", "rightarm_gibfx", "rightleg_gibdynentfx", "rightleg_gibfx"]
   },
   "glass": {
     "fx": ["crackEffect", "shatterEffect"],
@@ -128,14 +148,21 @@
     "surfacesounddef": ["surfaceSoundTable"]
   },
   "killstreak": {
-    "fx": ["fxInvalidLocation", "fxLowHealth", "fxMarkedLocation", "fxValidLocation", "ksHackFX", "ksHackLoopFX", "ksSentinelWaterStunFX", "ksThrusterFX"],
-    "grenadeweapon": ["ksWeapon"],
+    "fx": ["fxInvalidLocation", "fxLowHealth", "fxMarkedLocation", "fxValidLocation", "ksHackFX", "ksHackLoopFX", "ksSentinelWaterStunFX", "ksThrusterFX", "ksCombatRobotPatrolFX", "ksDropDeployLandFX", "ksExplosionFX"],
     "surfacefxtable": ["ksDropDeployLandSurfaceFxTable"],
-    "vehicle": ["ksDartVehicle", "ksVehicle"]
+    "vehicle": ["ksDartVehicle", "ksVehicle"],
+    "weapon": ["ksBladeWeapon", "ksWeapon"],
+    "rumble": ["ksExplosionRumble"]
   },
   "laser": {
     "fx": ["impactEffect"],
     "material": ["material"]
+  },
+  "lensflare": {
+    "material": ["colorMap#"]
+  },
+  "maptable": {
+    "maptableentry": ["map#"]
   },
   "maptableentry": {
     "accoladelist": ["accoladelist"],
@@ -150,9 +177,18 @@
   "medal": {
     "image": ["backingLarge", "backingSmall", "iconLarge", "iconSmall"]
   },
+  "medalcase": {
+    "medalcaseentry": ["medalcaseentry#"]
+  },
   "medalcaseentry": {
     "image": ["image_largeIcon", "image_smallIcon"],
     "xmodel": ["xmodel_model"]
+  },
+  "medaltable": {
+    "medal": ["medal#"]
+  },
+  "mpbody": {
+    "xmodel": ["head#_#", "model#", "viewModel#"]
   },
   "mpdialog_taacom": {
     "mpdialog_scorestreak": ["aiTankDialogBundle", "aiTankPilotDialogBundle#", "combatRobotDialogBundle", "combatRobotPilotDialogBundle#", "counterUavDialogBundle", "counterUavPilotDialogBundle#", "dartDialogBundle", "dartPilotDialogBundle#", "droneStrikeDialogBundle", "empDialogBundle", "helicopterDialogBundle", "helicopterGunnerDialogBundle", "helicopterGunnerPilotDialogBundle#", "helicopterPilotDialogBundle#", "microwaveTurretDialogBundle", "planeMortarDialogBundle", "planeMortarPilotDialoBundleg#", "planeMortarPilotDialogBundle#", "rapsDialogBundle", "rapsHelicopterDialogBundle", "rapsHelicopterPilotDialogBundle#", "rcBombDialogBundle", "remoteMissileDialogBundle", "remoteMissilePilotDialogBundle#", "satelliteDialogBundle", "sentinelDialogBundle", "sentinelPilotDialogBundle#", "supplyDropDialogBundle", "supplyDropPilotDialogBundle#", "turretDialogBundle", "uavDialogBundle", "uavPilotDialogBundle#"]
@@ -161,6 +197,9 @@
     "image": ["enemyImage", "friendlyImage", "neutralAttackImage", "neutralDefendImage", "subObjectiveImage", "waypointImage"],
     "material": ["material_minimapMaterial"]
   },
+  "objectivelist": {
+    "objective": ["objective#"]
+  },
   "physpreset": {
     "fx": ["trailFX"],
     "impactsfxtable": ["impactsFxTable"],
@@ -168,23 +207,28 @@
   },
   "player_character": {
     "xmodel": ["body", "viewmodel"],
-    "xmodelalias": ["bodyAlias"]
+    "xmodelalias": ["bodyAlias"],
+    "weapon": ["primaryWeapon", "secondaryWeapon", "meleeWeapon", "grenadeWeapon", "specialWeapon"]
   },
   "playerbodystyle": {
     "gibcharacterdef": ["gibDef"],
     "image": ["iconImage"],
     "playerfxtable": ["characterMovementFxOverride"],
-    "xmodel": ["firstPersonCinematicModel", "firstPersonLegsModel", "gibLegsBoth", "gibLegsClean", "gibLegsLeft", "gibLegsRight", "gibTorsoClean", "gibTorsoLeft", "gibTorsoRight", "viewArmsModel", "xmodel"]
+    "xmodel": ["firstPersonCinematicModel", "firstPersonLegsModel", "gibLegsBoth", "gibLegsClean", "gibLegsLeft", "gibLegsRight", "gibTorsoClean", "gibTorsoLeft", "gibTorsoRight", "viewArmsModel", "xmodel"],
+    "customizationtablecolor": ["color_#_#"]
   },
   "playerbodytype": {
     "footsteptable": ["characterFootsteps", "characterFootstepsNPC", "characterFootstepsNPCLoud", "characterFootstepsNPCQuiet", "characterFootstepsQuiet"],
-    "image": ["abilityCardBackIcon", "abilityCardBackSubIcon", "abilityIconEquipped", "abilityIconUnequipped", "background", "backgroundWithCharacter", "cardBackIcon", "defaultHeroRender", "defaultHeroRenderAbility", "frozenMomentOverlay", "frozenMomentRender", "image_lockedSliverRender", "lockedImage", "personalizeRender", "rewardIcon", "streamedimage_challengeSpecialist", "weaponCardBackIcon", "weaponCardBackSubIcon", "weaponIconEquipped", "weaponIconUnequipped", "zombiePlayerIcon"],
+    "image": ["abilityCardBackIcon", "abilityCardBackSubIcon", "abilityIconEquipped", "abilityIconUnequipped", "background", "backgroundWithCharacter", "cardBackIcon", "defaultHeroRender", "defaultHeroRenderAbility", "frozenMomentOverlay", "frozenMomentRender", "image_lockedSliverRender", "lockedImage", "personalizeRender", "rewardIcon", "streamedimage_challengeSpecialist", "weaponCardBackIcon", "weaponCardBackSubIcon", "weaponIconEquipped", "weaponIconUnequipped", "zombiePlayerIcon", "image_transmission#Contact#Image"],
     "mpdialog_player": ["mpDialog"],
     "playerfxtable": ["characterMovementFx"],
     "playersoundstable": ["characterMovementSounds"],
-    "xanim": ["anim_frontendVignetteAbilityWeaponLeftAnim", "anim_frontendVignetteAbilityWeaponLeftAnimIntro", "anim_frontendVignetteAbilityWeaponRightAnim", "anim_frontendVignetteAbilityWeaponRightAnimIntro", "anim_frontendVignetteWeaponAnim", "anim_frontendVignetteWeaponAnimIntro", "anim_frontendVignetteWeaponLeftAnim", "anim_frontendVignetteWeaponLeftAnimIntro", "playeranim_final#ndplaceIdle", "playeranim_final#rdplaceIdle", "playeranim_final#stplaceIdle", "playeranim_frontendVignetteAbilityXAnim", "playeranim_frontendVignetteAbilityXAnimIntro", "playeranim_frontendVignetteXAnim", "playeranim_frontendVignetteXAnimIntro"],
-    "xcam": ["xcam_frontendVignetteXCam"],
-    "xmodel": ["dogtagenemy", "dogtagfriendly", "xmodel_frontendVignetteWeaponLeftModel", "xmodel_frontendVignetteWeaponModel"]
+    "xanim": ["anim_frontendVignetteAbilityWeaponLeftAnim", "anim_frontendVignetteAbilityWeaponLeftAnimIntro", "anim_frontendVignetteAbilityWeaponRightAnim", "anim_frontendVignetteAbilityWeaponRightAnimIntro", "anim_frontendVignetteWeaponAnim", "anim_frontendVignetteWeaponAnimIntro", "anim_frontendVignetteWeaponLeftAnim", "anim_frontendVignetteWeaponLeftAnimIntro", "playeranim_final#ndplaceIdle", "playeranim_final#rdplaceIdle", "playeranim_final#stplaceIdle", "playeranim_frontendVignetteAbilityXAnim", "playeranim_frontendVignetteAbilityXAnimIntro", "playeranim_frontendVignetteXAnim", "playeranim_frontendVignetteXAnimIntro", "anim_abilityFrontendFrozenMomentWeaponLeftAnim", "anim_abilityFrontendFrozenMomentWeaponRightAnim", "anim_weaponFrontendFrozenMomentWeaponLeftAnim", "anim_weaponFrontendFrozenMomentWeaponRightAnim", "playeranim_abilityFrontendFrozenMomentXAnim", "playeranim_gestureAnimBoast#", "playeranim_gestureAnimGoodGame#", "playeranim_gestureAnimThreaten#", "playeranim_tauntAnimFirstPlace#", "playeranim_weaponFrontendFrozenMomentXAnim"],
+    "xcam": ["xcam_frontendVignetteXCam", "xcam_abilityFrontendFrozenMomentXCam", "xcam_weaponFrontendFrozenMomentXCam"],
+    "xmodel": ["dogtagenemy", "dogtagfriendly", "xmodel_frontendVignetteWeaponLeftModel", "xmodel_frontendVignetteWeaponModel", "xmodel_abilityFrontendFrozenMomentWeaponLeftModel", "xmodel_abilityFrontendFrozenMomentWeaponRightModel", "xmodel_weaponFrontendFrozenMomentWeaponLeftModel", "xmodel_weaponFrontendFrozenMomentWeaponRightModel"],
+    "fx": ["fx_fullbodyexplosion"],
+    "playerbodystyle": ["bodyStyle#"],
+    "playerhelmetstyle": ["helmetStyle#"]
   },
   "playerfxtable": {
     "fx": ["playerJet", "playerJetEMP", "playerJetWeak", "splashLarge", "splashMassive", "splashMed", "splashSmall", "underWaterBreathing", "wallRunHand"],
@@ -196,16 +240,25 @@
   },
   "playerhelmetstyle": {
     "image": ["iconImage"],
-    "xmodel": ["xmodel"]
+    "xmodel": ["xmodel"],
+    "customizationtablecolor": ["color_#_#"]
   },
   "playersoundstable": {
     "surfacesounddef": ["fallImpact", "fallImpactFast", "fallImpactFastThirdPerson", "fallImpactMed", "fallImpactMedThirdPerson", "fallImpactRapid", "fallImpactRapidThirdPerson", "fallImpactSlow", "fallImpactSlowThirdPerson", "fallImpactThirdPerson", "jumpTakeoff", "jumpTakeoffThirdPerson", "leapTakeoff", "leapTakeoffThirdPerson", "proneToCrouch", "proneToCrouchThirdPerson", "slideEnd", "slideEndThirdPerson", "slideLoop", "slideLoopThirdPerson", "slideStart", "slideStartThirdPerson", "toProne", "toProneThirdPerson", "wallrunEnd", "wallrunEndThirdPerson", "wallrunFallEnd", "wallrunFallEndThirdPerson", "wallrunFallStart", "wallrunFallStartThirdPerson", "wallrunFallStep", "wallrunFallStepThirdPerson", "wallrunFootstep", "wallrunFootstepThirdPerson", "wallrunImpactFast", "wallrunImpactMed", "wallrunImpactRapid", "wallrunImpactSlow", "wallrunImpactThirdPerson", "wallrunLoop", "wallrunLoopThirdPerson", "wallrunStart", "wallrunStartThirdPerson"]
+  },
+  "postfxbundle": {
+    "material": ["s#_material"]
+  },
+  "ragdollsettings": {
+    "xanim": ["femaleIdleAnim", "humanIdleAnim", "monkeyIdleAnim", "playerIdleAnim", "robotIdleAnim", "warlordIdleAnim", "zombieIdleAnim", "zombie_quadIdleAnim"]
   },
   "sanim": {
     "xmodel": ["boneLayout"]
   },
   "scriptbundle": {
-    "xcam": ["extraCamSwitcher#"]
+    "streamerhint": ["streamerHint"],
+    "xcam": ["extraCamSwitcher#", "cameraSwitcher", "cameraSwitcherGraphicContents"],
+    "scriptbundle": ["FemaleBundle", "NextSceneBundle"]
   },
   "sharedweaponsounds": {
     "entitysoundimpacts": ["meleeEntityImpactChainFinish", "meleeEntityImpactChainFinishPlayer", "meleeEntityImpactChainMid", "meleeEntityImpactChainMidPlayer", "meleeEntityImpactLunge", "meleeEntityImpactLungePlayer", "meleeEntityImpactLungeVictim", "meleeEntityImpactPower", "meleeEntityImpactPowerPlayer", "meleeEntityImpactPowerVictim", "meleeEntityImpactSwipe", "meleeEntityImpactSwipePlayer", "meleeEntityImpactSwipeVictim"],
@@ -221,49 +274,62 @@
   "surfacefxtable": {
     "fx": ["Surface#"]
   },
+  "tagfx": {
+    "fx": ["fx#"],
+    "entityfxtable": ["entityFxTable#"]
+  },
+  "teamcolorfx": {
+    "fx": ["object#_fx_colorid"]
+  },
   "tracer": {
     "material": ["material"]
   },
   "trainingsimrating": {
     "image": ["image_ratingImage"]
   },
+  "trainingsimratinglist": {
+    "trainingsimrating": ["trainingsimrating#"]
+  },
   "turretanims": {
     "xanim": ["centerDownAnim", "centerStraightAnim", "centerUpAnim", "fireAdditiveAnim", "leftDownAnim", "leftDownFarAnim", "leftStraightAnim", "leftStraightFarAnim", "leftUpAnim", "leftUpFarAnim", "rightDownAnim", "rightDownFarAnim", "rightStraightAnim", "rightStraightFarAnim", "rightUpAnim", "rightUpFarAnim"]
   },
   "vehicle": {
+    "shellshock": ["shootShock"],
     "animstatemachine": ["animStateMachineName"],
     "animmappingtable": ["animMappingTableName"],
     "animselectortable": ["animSelectorTableName"],
     "aiassassination": ["assassinationBundle"],
     "destructibledef": ["destructibleDef"],
-    "fx": ["deathFxName", "exhaustFx"],
+    "fx": ["deathFxName", "exhaustFx", "lightFxName#"],
     "image": ["compassIcon", "tacticalModeIcon"],
     "rumble": ["heavyCollisionRumble", "jumpLandingRumble", "lightCollisionRumble"],
     "surfacefxtable": ["vehicleFootstepFXTable"],
     "surfacesounddef": ["vehicleFootstepTable"],
-    "turretweapon": ["gunnerWeapon", "gunnerWeapon#", "turretWeapon"],
     "vehicle": ["playerDrivenVersion"],
     "vehiclecustomsettings": ["scriptbundlesettings"],
     "vehiclefxdef": ["surfaceFx"],
     "vehicleriders": ["vehicleridersbundle", "vehicleridersrobotbundle"],
     "vehiclesounddef": ["soundDef"],
-    "xmodel": ["deathModel", "dmod#", "enemyModel", "mod#", "viewModel", "worldModel"]
+    "xmodel": ["deathModel", "dmod#", "enemyModel", "mod#", "viewModel", "worldModel"],
+    "weapon": ["gunnerWeapon", "gunnerWeapon#", "turretWeapon"]
   },
   "vehiclecustomsettings": {
-    "fx": ["alertlightfx#", "combatlightfx#", "fx_spin", "jetfx#", "killedexplosionfx", "landingfx#", "lensflare_fx", "meleefx", "sideexplosionfx", "spotlightfx", "startupfx#", "takeofffx#", "trophydestroyfx", "trophydetonationfx", "trophyrepulsefx", "trophyrepulsefx_ground", "weakspotfx"],
-    "xanim": ["trophyanim"],
-    "xmodel": ["previewInclude"]
+    "fx": ["alertlightfx#", "combatlightfx#", "fx_spin", "jetfx#", "killedexplosionfx", "landingfx#", "lensflare_fx", "meleefx", "sideexplosionfx", "spotlightfx", "startupfx#", "takeofffx#", "trophydestroyfx", "trophydetonationfx", "trophyrepulsefx", "trophyrepulsefx_ground", "weakspotfx", "burn_base_fx_#", "burn_death_fx_#", "cobra_fx_#", "damagestate_lv#_fx#", "death_dynent_elec_fx#", "death_dynent_fire_fx#", "death_dynent_fx#", "drone_secondary_death_fx_#", "emp_base_fx_#", "emp_death_fx_#", "emp_startup_fx_#", "lightgroups_#_fx#", "secondary_death_fx_#", "servo_gib_fx#", "timed_out_death_fx_#", "trophylight_fx_#"],
+    "xanim": ["trophyanim", "ambient_group#_anim#"],
+    "xmodel": ["previewInclude", "death_dynmodel#", "servo_gib_model#"]
   },
   "vehiclefxdef": {
     "fx": ["peelFxAsphalt", "peelFxBark", "peelFxBodyArmor", "peelFxBrick", "peelFxCarpet", "peelFxCeramic", "peelFxCloth", "peelFxConcrete", "peelFxDefault", "peelFxDirt", "peelFxFlesh", "peelFxFoliage", "peelFxGlass", "peelFxGlassBulletproof", "peelFxGlassCar", "peelFxGrass", "peelFxGravel", "peelFxIce", "peelFxMetal", "peelFxMetalCar", "peelFxMetalCatwalk", "peelFxMetalHollow", "peelFxMetalThin", "peelFxMud", "peelFxPaintedMetal", "peelFxPlaster", "peelFxRock", "peelFxRubber", "peelFxSand", "peelFxSnow", "peelFxWater", "peelFxWaterShallow", "peelFxWood", "skidFxAsphalt", "skidFxBark", "skidFxBodyArmor", "skidFxBrick", "skidFxCarpet", "skidFxCeramic", "skidFxCloth", "skidFxConcrete", "skidFxDefault", "skidFxDirt", "skidFxFlesh", "skidFxFoliage", "skidFxGlass", "skidFxGlassBulletproof", "skidFxGlassCar", "skidFxGrass", "skidFxGravel", "skidFxIce", "skidFxMetal", "skidFxMetalCar", "skidFxMetalCatwalk", "skidFxMetalHollow", "skidFxMetalThin", "skidFxMud", "skidFxPaintedMetal", "skidFxPlaster", "skidFxRock", "skidFxRubber", "skidFxSand", "skidFxSnow", "skidFxWater", "skidFxWaterShallow", "skidFxWood", "treadFxAsphalt", "treadFxBark", "treadFxBodyArmor", "treadFxBrick", "treadFxCarpet", "treadFxCeramic", "treadFxCloth", "treadFxConcrete", "treadFxDefault", "treadFxDirt", "treadFxFlesh", "treadFxFoliage", "treadFxGlass", "treadFxGlassBulletproof", "treadFxGlassCar", "treadFxGrass", "treadFxGravel", "treadFxIce", "treadFxMetal", "treadFxMetalCar", "treadFxMetalCatwalk", "treadFxMetalHollow", "treadFxMetalThin", "treadFxMud", "treadFxPaintedMetal", "treadFxPlaster", "treadFxRock", "treadFxRubber", "treadFxSand", "treadFxSnow", "treadFxWater", "treadFxWaterShallow", "treadFxWood"]
   },
+  "vehicleriders": {
+    "xanim": ["object#_EnterAnim", "object#_EnterDeathAnim", "object#_ExitGroundAnim", "object#_ExitGroundDeathAnim", "object#_ExitHighAnim", "object#_ExitHighDeathAnim", "object#_ExitHighLandAnim", "object#_ExitHighLandDeathAnim", "object#_ExitHighLoopAnim", "object#_ExitHighLoopDeathAnim", "object#_ExitLowAnim", "object#_ExitLowDeathAnim", "object#_RideAnim", "object#_RideDeathAnim", "object#_VehicleEnterAnim", "object#_VehicleExitAnim", "object#_VehicleRiderDeathAnim"],
+    "xmodel": ["model"]
+  },
   "weapon": {
     "attachmentcosmeticvariant": ["acv_acog", "acv_damage", "acv_dualclip", "acv_dualoptic", "acv_dw", "acv_dynzoom", "acv_extbarrel", "acv_extclip", "acv_fastads", "acv_fastreload", "acv_fmj", "acv_gl", "acv_gmod#", "acv_grip", "acv_holo", "acv_ir", "acv_is", "acv_mk", "acv_mms", "acv_none", "acv_notracer", "acv_precision", "acv_quickdraw", "acv_rangefinder", "acv_recon", "acv_reddot", "acv_reflex", "acv_rf", "acv_sf", "acv_stackfire", "acv_stalker", "acv_steadyaim", "acv_supply", "acv_suppressed", "acv_swayreduc", "acv_tacknife", "acv_vzoom"],
-    "attachmentunique": ["attachmentUnique"],
     "beam": ["flameBeamFirstPerson", "flameBeamFirstPersonUnderWater", "flameBeamThirdPerson", "flameBeamThirdPersonUnderWater"],
     "flametable": ["flameTableFirstPerson", "flameTableThirdPerson"],
     "fx": ["barrelCooldownEffect", "meleeImpactEffect", "meleeImpactNoBloodEffect", "meleeJukeViewEffect", "meleeJukeWorldEffect", "meleePowerEffect", "meleePowerEffectLeft", "meleeSwipeEffect", "movementDirectionFinalImpactEffect", "projDudEffect", "projExplosionEffect", "projExplosionEffect#", "projExplosionEffectPlayer", "projIgnitionEffect", "projTrailEffect", "viewFireDelayStartEffect", "viewFlashEffect", "viewLastShotEjectEffect", "viewPersistentEffect#", "viewShellEjectEffect", "worldClipDropEffect", "worldFireDelayStartEffect", "worldFlashEffect", "worldLastShotEjectEffect", "worldPersistentEffect#", "worldShellEjectEffect", "tagFx_preparationEffect", "tagFlash_preparationEffect", "underwaterExplosionSurfaceFX#"],
-    "grenadeweapon": ["grenadeWeapon"],
     "image": ["ammoCounterIcon", "dpadIcon", "fireTypeIcon", "gadgetEnemyTypeIcon", "gadgetIconAvailable", "gadgetIconUnavailable", "hudIcon", "impactKillIcon", "indicatorIcon", "killIcon", "modeIcon", "reticleCenter", "reticleSide", "reticleSeekingLockOn", "reticleLockOn", "reticleGrapple", "adsOverlayShader", "adsOverlayShaderLowRes"],
     "impactsfxtable": ["bounceImpactsFXTable", "dudImpactsFXTable", "exitImpactsFxTable", "normalImpactsFxTable"],
     "impactsoundstable": ["bounceImpactsSoundsTable", "dudImpactsSoundsTable", "exitImpactsSoundsTable", "normalImpactsSoundsTable"],
@@ -278,7 +344,11 @@
     "weaponcamo": ["camo"],
     "xanim": ["adsAltDropAnim", "adsAltRaiseAnim", "adsDownAnim", "adsFireAnim", "adsFireDelayAnim", "adsFireIntroAnim", "adsLastShotAnim", "adsRechamberAnim", "adsUpAnim", "adsUpOtherScopeAnim", "altDropAnim", "altRaiseAnim", "castAbility", "castIn", "castLoop", "castOut", "castOutHit", "castPassiveIn", "castPassiveLoop", "castPassiveOut", "chargeSprintInAnim", "chargeSprintLoopAnim", "chargeSprintOutAnim", "contFireInAnim", "contFireLoopAnim", "contFireOutAnim", "crawlBackAnim", "crawlEmptyBackAnim", "crawlEmptyForwardAnim", "crawlEmptyInAnim", "crawlEmptyLeftAnim", "crawlEmptyOutAnim", "crawlEmptyRightAnim", "crawlForwardAnim", "crawlInAnim", "crawlLeftAnim", "crawlOutAnim", "crawlRightAnim", "detonateAnim", "doubleJumpCancel", "doubleJumpIn", "doubleJumpLoop", "doubleJumpOut", "dropAnim", "emptyDropAnim", "emptyIdleAnim", "emptyIdleAnimLeft", "emptyRaiseAnim", "fallAnim", "fireAnim", "fireAnimLeft", "fireDelayAnim", "fireDelayAnimLeft", "fireIntroAnim", "firstRaiseAnim", "grappleAnchorAscend", "grappleAnchorYank", "grappleAscendEnd", "grappleAscendLoop", "grappleExtendLoop", "grappleNoTarget", "grappleStart", "grappleYankEnd", "grappleYankLoop", "holdFireAnim", "holdFireAnimLeft", "holdFireCancelAnim", "holdFireCancelAnimLeft", "holdFireLoopAnim", "holdFireLoopAnimLeft", "idleAnim", "idleAnimLeft", "jukeBackwardADSAnim", "jukeBackwardAnim", "jukeForwardADSAnim", "jukeForwardAnim", "jukeLeftADSAnim", "jukeLeftAnim", "jukeRightADSAnim", "jukeRightAnim", "jumpAnim", "jumpLandAnim", "lastShotAnim", "lastShotAnimLeft", "leap_cancel", "leap_in", "leap_loop", "leap_out", "lowReadyInAnim", "lowReadyLoopAnim", "lowReadyOutAnim", "meleeAltAnim", "meleeAnim", "meleeAnim#", "meleeAnimEmpty", "meleeChainStrike#", "meleeChainStrikeFinish", "meleeChainStrikeFinishClose", "meleeChainStrikeFinishLoop", "meleeChainStrikeLeft", "meleeChainStrikeLoop", "meleeChainStrikeRight", "meleeCharge#AnimFatal", "meleeCharge#AnimFatalClose", "meleeCharge#AnimIn", "meleeCharge#AnimLeft", "meleeCharge#AnimMiss", "meleeChargeAltAnim", "meleeChargeAnim", "meleeChargeAnimAbove", "meleeChargeAnimFatal", "meleeChargeAnimFatalClose", "meleeChargeAnimHit", "meleeChargeAnimMiss", "meleeLeftAnim", "meleeLeftChargeAnim", "meleeLeftChargeAnimFatal", "meleeLeftChargeAnimHit", "meleeLeftChargeAnimMiss", "meleeMissAnim", "meleePowerAnim", "meleePowerAnimLeft", "meleePowerInAnim", "meleePowerLoopAnim", "meleePowerOutAnim", "quickDropAnim", "quickRaiseAnim", "quickTossAnim", "raiseAnim", "rechamberAnim", "reloadAnim", "reloadAnimLeft", "reloadEmptyAnim", "reloadEmptyAnimLeft", "reloadEndAnim", "reloadQuickAnim", "reloadQuickEmptyAnim", "reloadSpecialComboAnim", "reloadSpecialComboEmptyAnim", "reloadSpecialComboQuickAnim", "reloadSpecialComboQuickEmptyAnim", "reloadStartAnim", "slide_in", "slide_in_air", "slide_loop", "slide_out", "sprintInAnim", "sprintInEmptyAnim", "sprintLoopAnim", "sprintLoopEmptyAnim", "sprintOutAnim", "sprintOutEmptyAnim", "swimCombatAdsFire", "swimCombatFire", "swimCombatFireLeft", "swimCombatIdle", "swimCombatIdleIn", "swimCombatOut", "swimDiveIn", "swimDiveLoop", "swimDiveOut", "swimDrop", "swimIdleLoop", "swimIdleLoopLeft", "swimMovingBackward", "swimMovingForward", "swimMovingIn", "swimMovingLeft", "swimMovingOut", "swimMovingRight", "swimQuickRaise", "swimRaise", "swimSprintIn", "swimSprintLoop", "swimSprintOut", "swimSprintSurfaceLoop", "swimTransitionFromLand", "swimTransitionToLand", "trmInAnim", "trmInLowAnim", "trmOutAnim", "trmOutLowAnim", "trmOverAnim", "trmOverLeftAnim", "trmOverRightAnim", "walkAnim", "wallRunInAnim", "wallRunLoopAnim", "wallRunOutAnim"],
     "xcam": ["cacAttachmentsXCam", "cacWeaponXCam", "gunsmithWeaponXCam", "paintshopXCam", "weaponIconXCam"],
-    "xmodel": ["attachViewModel#", "attachWorldModel#", "frontendModel", "gunModel", "gunModel#", "handModel", "projectileModel", "projectileModelEnemy", "rocketModel", "stowedModel", "viewDamagedModel#", "worldClipModel", "worldDamagedModel#", "worldGlowingModel", "worldModel", "worldModel#", "mountedModel"]
+    "xmodel": ["attachViewModel#", "attachWorldModel#", "frontendModel", "gunModel", "gunModel#", "handModel", "projectileModel", "projectileModelEnemy", "rocketModel", "stowedModel", "viewDamagedModel#", "worldClipModel", "worldDamagedModel#", "worldGlowingModel", "worldModel", "worldModel#", "mountedModel"],
+    "weapon": ["grenadeWeapon", "altWeapon", "DualWieldWeapon", "splitWeapon", "standMountedWeapdef", "crouchMountedWeapdef", "proneMountedWeapdef"]
+  },
+  "xcam": {
+    "scriptbundle": ["parent_scene"]
   },
   "xmodel": {
     "physconstraints": ["physicsConstraints"],

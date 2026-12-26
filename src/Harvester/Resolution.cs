@@ -9,5 +9,6 @@ namespace Harvester;
 /// <param name="References">Dependencies discovered in GDT fields.</param>
 /// <param name="Files">Source files and their owners.</param>
 /// <param name="Ignored">Assets excluded by the supplied directives.</param>
-/// <param name="Missing">Requests without a matching definition or file handler.</param>
-public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyList<AssetReference> References, IReadOnlyList<SourceFile> Files, IReadOnlySet<Asset> Ignored, IReadOnlySet<Asset> Missing);
+/// <param name="Missing">Required requests without a matching definition or file handler.</param>
+/// <param name="MissingOptional">Missing dependencies that the linker allows their owners to omit.</param>
+public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyList<AssetReference> References, IReadOnlyList<SourceFile> Files, IReadOnlySet<Asset> Ignored, IReadOnlySet<Asset> Missing, IReadOnlySet<Asset> MissingOptional);

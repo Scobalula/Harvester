@@ -46,10 +46,7 @@ public sealed class GdtDatabase : IDisposable
     /// <returns>The matching entry, or null if absent.</returns>
     public GdtEntry? FindEntry(string gdf, string name)
     {
-        using var command = _connection.CreateCommand();
-        command.CommandText = EntryQuery + " WHERE e.name = $name AND g.name = $gdf";
-        command.Parameters.AddWithValue("$name", name);
-        command.Parameters.AddWithValue("$gdf", gdf);
+        using var command = EntryByName(gdf, name);
         return ReadEntry(command);
     }
 
@@ -74,23 +71,39 @@ public sealed class GdtDatabase : IDisposable
         _connection.Dispose();
     }
 
-    internal GdtEntry? FindEntry(Asset asset)
+    internal bool Contains(string gdf, string name)
+    {
+        using var command = EntryByName(gdf, name.ToLowerInvariant());
+        return command.ExecuteScalar() != null;
+    }
+
+    internal GdtEntry? FindEntry(Asset asset, IEnumerable<string> bundleTypes)
     {
         string name = asset.Name;
         switch (asset.Type)
         {
+            case "scriptbundle":
             case "weapon":
-                foreach (string type in WeaponTypes)
+            case "weaponfull":
+                var candidates = asset.Type == "scriptbundle" ? bundleTypes : WeaponTypes;
+                foreach (string type in candidates)
                 {
-                    if (FindEntry(type, name) is { } weapon)
+                    if (FindEntry(type, name) is { } entry)
                     {
-                        return weapon;
+                        return entry;
                     }
                 }
 
                 return null;
             case "weaponcamo":
                 return FindEntry("weaponcamotable", name) ?? FindEntry("weaponcamo", name);
+            case "customizationtable":
+            case "customizationtable_feimages":
+                return FindEntry("charactercustomizationtable", name);
+            case "customizationtablecolor":
+                return FindEntry("customizationcolor", name);
+            case "maptableloadingimages":
+                return FindEntry("maptable", name);
             case "material":
                 int slash = name.IndexOf('/');
                 if (slash > 0 && name[..slash] is "mc" or "wc" or "ei" or "el" or "ec" or "mcs" or "vd" or "vdd")
@@ -102,10 +115,19 @@ public sealed class GdtDatabase : IDisposable
             case "lensflaredef":
                 return FindEntry("lensflare", name);
             case "image":
-                return FindEntry("image", name) ?? FindEntry("light", name);
+                return FindEntry("image", name) ?? FindEntry("light", name) ?? FindEntry("emblem", name);
             default:
                 return FindEntry(asset.Type, name);
         }
+    }
+
+    private SqliteCommand EntryByName(string gdf, string name)
+    {
+        var command = _connection.CreateCommand();
+        command.CommandText = EntryQuery + " WHERE e.name = $name AND g.name = $gdf";
+        command.Parameters.AddWithValue("$name", name);
+        command.Parameters.AddWithValue("$gdf", gdf);
+        return command;
     }
 
     private GdtEntry? ReadEntry(SqliteCommand command)

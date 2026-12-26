@@ -34,11 +34,12 @@ public sealed class AssetResolver
         using var database = new GdtDatabase(Path.Combine(_sdk, "gdtdb", "gdt.db"));
         var lists   = new AssetList(_sdk, _project, _language);
         var sources = new AssetSources(_sdk, _project);
-        var fields  = new GdtReferences(_sdk);
+        var fields  = new GdtReferences(_sdk, database, lists.BundleTypes);
 
-        var visited = new HashSet<Asset>();
-        var missing = new HashSet<Asset>();
-        var ignored = new HashSet<Asset>();
+        var visited  = new HashSet<Asset>();
+        var missing  = new HashSet<Asset>();
+        var ignored  = new HashSet<Asset>();
+        var required = new HashSet<Asset>();
 
         var entries    = new Dictionary<long, GdtEntry>();
         var references = new List<AssetReference>();
@@ -47,6 +48,7 @@ public sealed class AssetResolver
 
         foreach (Asset root in lists.Read(lines))
         {
+            required.Add(root);
             pending.Enqueue(root);
             while (pending.TryDequeue(out var asset))
             {
@@ -75,7 +77,7 @@ public sealed class AssetResolver
                     continue;
                 }
 
-                var entry = database.FindEntry(asset);
+                var entry = database.FindEntry(asset, lists.BundleTypes);
                 if (entry == null)
                 {
                     var destination = lists.IsShipped(asset) ? ignored : missing;
@@ -89,6 +91,11 @@ public sealed class AssetResolver
                     files.AddRange(sources.Read(owner, definition));
                     foreach (var reference in fields.Read(definition))
                     {
+                        if (definition.Gdf != "weaponcamo" || reference.Target.Type is not ("material" or "image"))
+                        {
+                            required.Add(reference.Target);
+                        }
+
                         references.Add(reference);
                         pending.Enqueue(reference.Target);
                     }
@@ -96,7 +103,9 @@ public sealed class AssetResolver
             }
         }
 
-        return new Resolution(ReadDefinitions(entries), references, files, ignored, missing);
+        var optional = missing.Except(required).ToHashSet();
+        missing.ExceptWith(optional);
+        return new Resolution(ReadDefinitions(entries), references, files, ignored, missing, optional);
     }
 
     private static IReadOnlyList<GdtSource> ReadDefinitions(Dictionary<long, GdtEntry> entries)
