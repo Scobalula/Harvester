@@ -82,41 +82,6 @@ internal static class GdtField
         return start == 1 && text[0] == '-' ? unchecked(-number) : number;
     }
 
-    public static string? NoteTarget(GdtEntry entry, string key)
-    {
-        if (key.EndsWith("actionparam2", StringComparison.OrdinalIgnoreCase) && entry.Text(key[..^1] + "1") == "postfx::PlayPostFxBundle")
-        {
-            return "postfxbundle";
-        }
-
-        bool siege    = entry.Gdf == "sanim";
-        string suffix = siege ? "param" : "actionparam1";
-        if (!key.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        string action = entry.Text(key[..^suffix.Length] + "action").ToLowerInvariant();
-        if (action.Contains("fx"))
-        {
-            if (action.Contains("impact fx"))
-            {
-                return "entityfximpacts";
-            }
-
-            return action.Contains("tagfx set") ? "tagfx" : "fx";
-        }
-
-        return action switch
-        {
-            "rumble" => "rumble",
-            "spawn light" => "lightdescription",
-            "attach weapon" or "detach weapon" => "weapon",
-            _ when action.Contains("model") => "xmodel",
-            _ => null
-        };
-    }
-
     private static bool IsActiveColor(GdtEntry entry, string key)
     {
         string[] parts = key.Split('_');

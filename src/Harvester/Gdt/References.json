@@ -252,9 +252,6 @@
   "ragdollsettings": {
     "xanim": ["femaleIdleAnim", "humanIdleAnim", "monkeyIdleAnim", "playerIdleAnim", "robotIdleAnim", "warlordIdleAnim", "zombieIdleAnim", "zombie_quadIdleAnim"]
   },
-  "sanim": {
-    "xmodel": ["boneLayout"]
-  },
   "scriptbundle": {
     "streamerhint": ["streamerHint"],
     "xcam": ["extraCamSwitcher#", "cameraSwitcher", "cameraSwitcherGraphicContents"],

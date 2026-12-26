@@ -58,9 +58,8 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
     private IEnumerable<AssetReference> ReadFields(GdtEntry entry, string type)
     {
         bool bundle    = type == "scriptbundle" || bundleTypes.Contains(type);
-        bool animation = type == "sanim";
         Targets.TryGetValue(type, out var fields);
-        if (fields == null && !bundle && !animation)
+        if (fields == null && !bundle)
         {
             yield break;
         }
@@ -74,11 +73,6 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
 
             string pattern = GdtField.Pattern(key, out int firstIndex);
             string? target = fields?.GetValueOrDefault(pattern);
-            if (animation && target == null && !text.Equals("None", StringComparison.OrdinalIgnoreCase))
-            {
-                target = GdtField.NoteTarget(entry, key);
-            }
-
             if (bundle && target == null && text != "0")
             {
                 target = _bundles.Target(key, text);

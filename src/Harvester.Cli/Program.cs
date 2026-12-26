@@ -51,7 +51,8 @@ try
 
         foreach (var reference in references[entry.Id])
         {
-            Console.WriteLine($"  {reference.Field} -> {reference.Target}");
+            string label = reference.IsSourceOnly ? " (source only)" : string.Empty;
+            Console.WriteLine($"  {reference.Field} -> {reference.Target}{label}");
         }
     }
 

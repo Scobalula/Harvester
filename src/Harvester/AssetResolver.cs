@@ -39,6 +39,7 @@ public sealed class AssetResolver
         var models       = new ModelReferences(sources, database);
         var animations   = new AnimationReferences(_sdk);
         var cameras      = new CameraReferences(_sdk);
+        var siege        = new SiegeAnimationSources(_sdk, database);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
@@ -54,6 +55,7 @@ public sealed class AssetResolver
         var files             = new List<SourceFile>();
         var missingSources    = new List<SourceFile>();
         var pending           = new Queue<Asset>();
+        var layouts           = new Dictionary<long, GdtEntry>();
 
         foreach (Asset root in lists.Read(lines))
         {
@@ -125,10 +127,23 @@ public sealed class AssetResolver
                         QueueGdtReferences(pending, references, cameras.Read(asset, entry, files));
                     }
                 }
+                else if (entry.Gdf == "sanim")
+                {
+                    var layout = siege.Read(asset, entry, files, missingSources, references);
+                    if (layout == null || string.IsNullOrWhiteSpace(layout.Text("filename")) || string.IsNullOrWhiteSpace(entry.Text("animationFile")))
+                    {
+                        missing.Add(asset);
+                    }
+
+                    if (layout != null)
+                    {
+                        layouts.TryAdd(layout.Id, layout);
+                    }
+                }
 
                 foreach (var definition in WithParents(database, entry, entries))
                 {
-                    if (definition.Gdf == "xcam")
+                    if (definition.Gdf is "xcam" or "sanim")
                     {
                         continue;
                     }
@@ -162,6 +177,11 @@ public sealed class AssetResolver
                     QueueGdtReferences(pending, references, fields.Read(definition, useDeclaredMaterials).Concat(additionalReferences));
                 }
             }
+        }
+
+        foreach (var layout in layouts.Values)
+        {
+            WithParents(database, layout, entries);
         }
 
         var required = RequiredAssets(roots, fileTargets, definitionTargets, entryIds, entries, references);
@@ -254,7 +274,7 @@ public sealed class AssetResolver
                     bool optionalCamo = entry.Gdf == "weaponcamo" && type is "material" or "image";
                     bool optionalEffect = type == "fx" && (GdtDatabase.WeaponTypes.Contains(entry.Gdf) || entry.Gdf is "attachment" or "attachmentunique");
                     bool optionalCookie = entry.Gdf == "lightdescription" && type == "light";
-                    if (!reference.IsOptional && !optionalCamo && !optionalEffect && !optionalCookie)
+                    if (!reference.IsSourceOnly && !reference.IsOptional && !optionalCamo && !optionalEffect && !optionalCookie)
                     {
                         pending.Enqueue(reference.Target);
                     }
@@ -312,17 +332,20 @@ public sealed class AssetResolver
         return definitions;
     }
 
-    private static IEnumerable<GdtEntry> WithParents(GdtDatabase database, GdtEntry entry, Dictionary<long, GdtEntry> entries)
+    private static IReadOnlyList<GdtEntry> WithParents(GdtDatabase database, GdtEntry entry, Dictionary<long, GdtEntry> entries)
     {
+        var added = new List<GdtEntry>();
         while (entries.TryAdd(entry.Id, entry))
         {
-            yield return entry;
+            added.Add(entry);
             if (entry.ParentId is not long id || entries.ContainsKey(id))
             {
-                yield break;
+                break;
             }
 
             entry = database.FindEntry(id) ?? throw new InvalidDataException($"Missing GDT parent {id} for '{entry.Name}'.");
         }
+
+        return added;
     }
 }

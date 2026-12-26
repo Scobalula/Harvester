@@ -12,4 +12,9 @@ public sealed record AssetReference(long EntryId, string Field, Asset Target)
     /// Whether the linker allows the target to be missing.
     /// </summary>
     public bool IsOptional { get; init; }
+
+    /// <summary>
+    /// Whether the target supplies source files without being loaded as an asset.
+    /// </summary>
+    public bool IsSourceOnly { get; init; }
 }

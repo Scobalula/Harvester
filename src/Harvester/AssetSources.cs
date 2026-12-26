@@ -83,8 +83,7 @@ internal sealed class AssetSources(string sdk, string project)
         foreach (string relative in Paths(entry))
         {
             string path = Path.GetFullPath(relative, sdk);
-            bool parse = entry.Gdf == "sanim";
-            yield return new SourceFile(asset, path, parse);
+            yield return new SourceFile(asset, path, false);
         }
     }
 
@@ -167,23 +166,6 @@ internal sealed class AssetSources(string sdk, string project)
                 if (entry.Text("engineGraph") is { Length: > 0 } engine)
                 {
                     yield return FindRaw(Path.Combine("vehicle", engine));
-                }
-
-                break;
-            case "sanim":
-                string filename = entry.Text("animationFile");
-                if (filename.Length > 0)
-                {
-                    yield return Path.Combine("xanim_export", filename);
-                    if (entry.Fields.GetValueOrDefault("useNtExportFile") is 1L)
-                    {
-                        yield return Path.Combine("xanim_export", filename + ".NT_EXPORT");
-                    }
-                }
-
-                if (entry.Text("model") is { Length: > 0 } model)
-                {
-                    yield return Path.Combine("model_export", model);
                 }
 
                 break;
