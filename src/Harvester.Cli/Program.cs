@@ -62,7 +62,8 @@ try
 
     foreach (var asset in result.MissingOptional)
     {
-        Console.Error.WriteLine($"Warning — missing camo dependency {asset}");
+        string kind = asset.Type is "material" or "image" ? "camo" : "file";
+        Console.Error.WriteLine($"Warning — missing {kind} dependency {asset}");
     }
 
     foreach (var missing in result.Missing)
@@ -71,6 +72,7 @@ try
     }
 
     int missingFiles = 0;
+    var fileReferences = result.FileReferences.ToLookup(reference => reference.Source, StringComparer.OrdinalIgnoreCase);
     foreach (var file in result.Files)
     {
         string label = file.RequiresParsing ? "Pending parse" : "Source";
@@ -82,6 +84,10 @@ try
         else
         {
             Console.WriteLine($"{label} {file.Owner}  [{catalogue.Classify(file.Path)}] {file.Path}");
+            foreach (var reference in fileReferences[file.Path])
+            {
+                Console.WriteLine($"  {reference.Field} -> {reference.Target}");
+            }
         }
     }
 

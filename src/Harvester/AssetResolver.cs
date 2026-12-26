@@ -25,26 +25,29 @@ public sealed class AssetResolver
     }
 
     /// <summary>
-    /// Resolves assets and their GDT dependencies without modifying the SDK.
+    /// Resolves assets and their dependencies without modifying the SDK.
     /// </summary>
     /// <param name="lines">Linker type,name entries and ignore directives in processing order.</param>
     /// <returns>The selected definitions, source files and unresolved requests.</returns>
     public Resolution Resolve(IEnumerable<string> lines)
     {
         using var database = new GdtDatabase(Path.Combine(_sdk, "gdtdb", "gdt.db"));
-        var lists   = new AssetList(_sdk, _project, _language);
-        var sources = new AssetSources(_sdk, _project);
-        var fields  = new GdtReferences(_sdk, database, lists.BundleTypes);
+        var lists        = new AssetList(_sdk, _project, _language);
+        var sources      = new AssetSources(_sdk, _project);
+        var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
+        var dependencies = new FileDependencies(_sdk, sources);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
         var ignored  = new HashSet<Asset>();
         var required = new HashSet<Asset>();
 
-        var entries    = new Dictionary<long, GdtEntry>();
-        var references = new List<AssetReference>();
-        var files      = new List<SourceFile>();
-        var pending    = new Queue<Asset>();
+        var entries        = new Dictionary<long, GdtEntry>();
+        var references     = new List<AssetReference>();
+        var fileReferences = new List<FileReference>();
+        var files          = new List<SourceFile>();
+        var missingSources = new List<SourceFile>();
+        var pending        = new Queue<Asset>();
 
         foreach (Asset root in lists.Read(lines))
         {
@@ -65,13 +68,31 @@ public sealed class AssetResolver
 
                 if (sources.FindFileAsset(asset) is { } file)
                 {
-                    if (lists.IsShipped(asset) && !File.Exists(file.Path))
+                    if (!File.Exists(file.Path))
                     {
-                        ignored.Add(asset);
+                        if (lists.IsShipped(asset))
+                        {
+                            ignored.Add(asset);
+                        }
+                        else
+                        {
+                            missingSources.Add(file);
+                        }
                     }
                     else
                     {
-                        files.Add(file);
+                        int firstReference = fileReferences.Count;
+                        ReadFiles(dependencies, file, files, fileReferences);
+                        for (int i = firstReference; i < fileReferences.Count; i++)
+                        {
+                            var reference = fileReferences[i];
+                            if (!reference.IsOptional)
+                            {
+                                required.Add(reference.Target);
+                            }
+
+                            pending.Enqueue(reference.Target);
+                        }
                     }
 
                     continue;
@@ -105,7 +126,43 @@ public sealed class AssetResolver
 
         var optional = missing.Except(required).ToHashSet();
         missing.ExceptWith(optional);
-        return new Resolution(ReadDefinitions(entries), references, files, ignored, missing, optional);
+        foreach (var file in missingSources)
+        {
+            if (required.Contains(file.Owner))
+            {
+                files.Add(file);
+            }
+            else
+            {
+                optional.Add(file.Owner);
+            }
+        }
+
+        return new Resolution(ReadDefinitions(entries), references, files, ignored, missing, optional)
+        {
+            FileReferences = fileReferences.Distinct().ToArray()
+        };
+    }
+
+    private static void ReadFiles(FileDependencies dependencies, SourceFile root, List<SourceFile> files, List<FileReference> references)
+    {
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var linked = new Queue<SourceFile>();
+        linked.Enqueue(root);
+        while (linked.TryDequeue(out var file))
+        {
+            if (!visited.Add(file.Path))
+            {
+                continue;
+            }
+
+            if (file.RequiresParsing && File.Exists(file.Path) && dependencies.Read(file, references, linked))
+            {
+                file = file with { RequiresParsing = false };
+            }
+
+            files.Add(file);
+        }
     }
 
     private static IReadOnlyList<GdtSource> ReadDefinitions(Dictionary<long, GdtEntry> entries)

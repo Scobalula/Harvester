@@ -12,7 +12,7 @@ internal sealed class AssetSources(string sdk, string project)
         {
             "fx" => $"fx/{asset.Name}.efx",
             "streamerhint" => $"streamerhints/{asset.Name}.sth",
-            "behaviortree" => $"behavior/{asset.Name}",
+            "behaviortree" or "behaviorstatemachine" => $"behavior/{asset.Name}",
             "animstatemachine" => $"animstatemachines/{asset.Name}",
             "animmappingtable" or "animselectortable" => $"animtables/{asset.Name}",
             "rawfile" or "scriptparsetree" or "stringtable" => asset.Name,
@@ -24,7 +24,32 @@ internal sealed class AssetSources(string sdk, string project)
             return null;
         }
 
-        return new SourceFile(asset, FindRaw(path), true);
+        string source = asset.Type switch
+        {
+            "stringtable" => FindStringTable(path),
+            "behaviortree" or "behaviorstatemachine" or "animstatemachine" or "animmappingtable" or "animselectortable" => FindAiFile(path),
+            _ => FindRaw(path)
+        };
+        bool parse = asset.Type switch
+        {
+            "streamerhint" or "animstatemachine" => false,
+            "rawfile" => Path.GetExtension(path) is ".lua" or ".luac",
+            _ => true
+        };
+
+        return new SourceFile(asset, source, parse);
+    }
+
+    public string FindAiFile(string relative)
+    {
+        string path = FindRaw(relative);
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        string fallback = Path.GetFullPath(relative, sdk);
+        return File.Exists(fallback) ? fallback : path;
     }
 
     public IEnumerable<SourceFile> Read(Asset asset, GdtEntry entry)
@@ -186,6 +211,18 @@ internal sealed class AssetSources(string sdk, string project)
         }
 
         return Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
+    }
+
+    private string FindStringTable(string relative)
+    {
+        string path = Path.GetFullPath(relative, project);
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        path = Path.GetFullPath(relative, Path.Combine(sdk, "share"));
+        return File.Exists(path) ? path : Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
     }
 
     private static IEnumerable<string> ImagePaths(GdtEntry entry)

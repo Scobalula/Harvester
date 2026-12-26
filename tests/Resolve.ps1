@@ -40,7 +40,7 @@ Test-Resolution -Requests 'material,mc/mtl_p7_shelf_metal_warehouse_support_yell
 Test-Resolution -Requests 'ignore,core_common', 'ignore,zm_common', 'zbarrier,zmcore_basicwoodbarrier' -Expected @(
     'Ignored xmodel,p6_anim_zm_barricade_board_collision'
     '  tearAnim1 -> xanim,o_zombie_board_1_pull'
-    'Pending parse fx,zombie/fx_barrier_window_build_zmb *\fx_barrier_window_build_zmb.efx'
+    'Source fx,zombie/fx_barrier_window_build_zmb *\fx_barrier_window_build_zmb.efx'
 )
 
 Test-Resolution -Requests 'ignore_type,image|fx', 'image,unknown', 'fx,missing' -Expected @(
