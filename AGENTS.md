@@ -18,7 +18,7 @@ If something is not obvious, then ask the user with a question.
   4. Constructors
   5. Public methods
   6. Private methods
-
+- **Align grouped assignments.** Align assignments where it makes sense, not the variables themselves, just the assignments. Don't over-do it though, ask if it makes sense.
 - **One significant type per file for C#.** Do not combine unrelated types in one file or nest classes merely to reduce file count for C#.
 - **Prefer meaningful classes over poor tuples.** Tuple usage should be limited, prefer typed classes/records.
 - **Keep methods focused, not artificially tiny.** Extract methods when they genuinely improve clarity or eliminate meaningful duplication, not simply to shorten a method.
@@ -28,5 +28,7 @@ If something is not obvious, then ask the user with a question.
 - **Prefer fully qualified names over aliases.** Don't do let's say using Grid = Avalonia.Grid, ask why you are using X or Y.
 - **Code cleaniness.** Avoid compact if bodies, enums, object initializers, etc. to one line.
 
-- **XML documentation**, Write it. Keep it simple. Do not over-explain. Do not compact summaries to 1 line. Full XML documentation is a must.
+- **XML documentation**, Write it. Keep it simple. Do not over-explain. Do not compact summaries to 1 line. Full XML documentation is a must for public. Enable the XML warning to verify.
 - **No obvious-code comments.** Do not explain what straightforward statements do. Basically avoid comments completely.
+
+At the end, analyze the git changes, ask if a senior engineer would laugh, and then commit with a dead simple explanation of the changes.
