@@ -58,7 +58,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
     private IEnumerable<AssetReference> ReadFields(GdtEntry entry, string type)
     {
         bool bundle    = type == "scriptbundle" || bundleTypes.Contains(type);
-        bool animation = type is "xcam" or "xanim" or "sanim";
+        bool animation = type is "xcam" or "sanim";
         Targets.TryGetValue(type, out var fields);
         if (fields == null && !bundle && !animation)
         {

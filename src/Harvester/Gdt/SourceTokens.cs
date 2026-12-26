@@ -1,12 +1,16 @@
 namespace Harvester.Gdt;
 
-internal sealed class SourceTokens(string text, string punctuation)
+internal sealed class SourceTokens(string text, string punctuation, bool semicolonComments)
 {
     private int _position;
 
     public int Line { get; private set; } = 1;
     public string Value { get; private set; } = string.Empty;
     public bool Quoted { get; private set; }
+
+    public SourceTokens(string text, string punctuation) : this(text, punctuation, false)
+    {
+    }
 
     public bool Is(string token)
     {
@@ -24,7 +28,7 @@ internal sealed class SourceTokens(string text, string punctuation)
                 continue;
             }
 
-            if (punctuation.Length > 0 && text.AsSpan(_position).StartsWith("//"))
+            if ((semicolonComments && current == ';') || (punctuation.Length > 0 && text.AsSpan(_position).StartsWith("//")))
             {
                 while (_position < text.Length && text[_position] != '\n')
                 {

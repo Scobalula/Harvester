@@ -37,21 +37,22 @@ public sealed class AssetResolver
         var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
         var dependencies = new FileDependencies(_sdk, _project, sources, database);
         var models       = new ModelReferences(sources, database);
+        var animations   = new AnimationReferences(_sdk);
 
         var visited  = new HashSet<Asset>();
         var missing  = new HashSet<Asset>();
         var ignored  = new HashSet<Asset>();
         var roots    = new HashSet<Asset>();
 
-        var entries        = new Dictionary<long, GdtEntry>();
-        var entryIds       = new Dictionary<Asset, long>();
-        var references     = new List<AssetReference>();
-        var fileReferences = new List<FileReference>();
-        var fileTargets    = new Dictionary<Asset, List<Asset>>();
-        var modelTargets   = new Dictionary<long, List<Asset>>();
-        var files          = new List<SourceFile>();
-        var missingSources = new List<SourceFile>();
-        var pending        = new Queue<Asset>();
+        var entries           = new Dictionary<long, GdtEntry>();
+        var entryIds          = new Dictionary<Asset, long>();
+        var references        = new List<AssetReference>();
+        var fileReferences    = new List<FileReference>();
+        var fileTargets       = new Dictionary<Asset, List<Asset>>();
+        var definitionTargets = new Dictionary<long, List<Asset>>();
+        var files             = new List<SourceFile>();
+        var missingSources    = new List<SourceFile>();
+        var pending           = new Queue<Asset>();
 
         foreach (Asset root in lists.Read(lines))
         {
@@ -115,23 +116,32 @@ public sealed class AssetResolver
                 foreach (var definition in WithParents(database, entry, entries))
                 {
                     var owner = definition.Id == entry.Id ? asset : new Asset(definition.Gdf, definition.Name);
+                    int firstReference = fileReferences.Count;
                     bool useDeclaredMaterials = false;
+                    IReadOnlyList<AssetReference> animationReferences = [];
                     if (definition.Gdf == "xmodel")
                     {
-                        int firstReference = fileReferences.Count;
                         useDeclaredMaterials = !models.Read(owner, definition, files, fileReferences);
-                        var targets = QueueFileReferences(owner, pending, fileReferences, firstReference);
-                        if (targets.Count > 0)
-                        {
-                            modelTargets.Add(definition.Id, targets);
-                        }
+                    }
+                    else if (definition.Gdf == "xanim")
+                    {
+                        animationReferences = animations.Read(owner, definition, files, fileReferences);
                     }
                     else
                     {
                         files.AddRange(sources.Read(owner, definition));
                     }
 
-                    foreach (var reference in fields.Read(definition, useDeclaredMaterials))
+                    if (firstReference < fileReferences.Count)
+                    {
+                        var targets = QueueFileReferences(owner, pending, fileReferences, firstReference);
+                        if (targets.Count > 0)
+                        {
+                            definitionTargets.Add(definition.Id, targets);
+                        }
+                    }
+
+                    foreach (var reference in fields.Read(definition, useDeclaredMaterials).Concat(animationReferences))
                     {
                         references.Add(reference);
                         pending.Enqueue(reference.Target);
@@ -140,7 +150,7 @@ public sealed class AssetResolver
             }
         }
 
-        var required = RequiredAssets(roots, fileTargets, modelTargets, entryIds, entries, references);
+        var required = RequiredAssets(roots, fileTargets, definitionTargets, entryIds, entries, references);
         var optional = missing.Except(required).ToHashSet();
         missing.ExceptWith(optional);
         foreach (var file in missingSources)
@@ -178,7 +188,7 @@ public sealed class AssetResolver
         return required;
     }
 
-    private static HashSet<Asset> RequiredAssets(HashSet<Asset> roots, Dictionary<Asset, List<Asset>> fileTargets, Dictionary<long, List<Asset>> modelTargets, Dictionary<Asset, long> entryIds, Dictionary<long, GdtEntry> entries, List<AssetReference> references)
+    private static HashSet<Asset> RequiredAssets(HashSet<Asset> roots, Dictionary<Asset, List<Asset>> fileTargets, Dictionary<long, List<Asset>> definitionTargets, Dictionary<Asset, long> entryIds, Dictionary<long, GdtEntry> entries, List<AssetReference> references)
     {
         var gdtTargets = references.ToLookup(reference => reference.EntryId);
         var visitedEntries = new HashSet<long>();
@@ -207,11 +217,11 @@ public sealed class AssetResolver
             while (visitedEntries.Add(id))
             {
                 var entry = entries[id];
-                if (modelTargets.TryGetValue(id, out var materials))
+                if (definitionTargets.TryGetValue(id, out var targetsFromFiles))
                 {
-                    foreach (var material in materials)
+                    foreach (var target in targetsFromFiles)
                     {
-                        pending.Enqueue(material);
+                        pending.Enqueue(target);
                     }
                 }
 
@@ -221,7 +231,7 @@ public sealed class AssetResolver
                     bool optionalCamo = entry.Gdf == "weaponcamo" && type is "material" or "image";
                     bool optionalEffect = type == "fx" && (GdtDatabase.WeaponTypes.Contains(entry.Gdf) || entry.Gdf is "attachment" or "attachmentunique");
                     bool optionalCookie = entry.Gdf == "lightdescription" && type == "light";
-                    if (!optionalCamo && !optionalEffect && !optionalCookie)
+                    if (!reference.IsOptional && !optionalCamo && !optionalEffect && !optionalCookie)
                     {
                         pending.Enqueue(reference.Target);
                     }

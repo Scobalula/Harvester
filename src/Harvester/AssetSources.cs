@@ -83,7 +83,7 @@ internal sealed class AssetSources(string sdk, string project)
         foreach (string relative in Paths(entry))
         {
             string path = Path.GetFullPath(relative, sdk);
-            bool parse = entry.Gdf is "xanim" or "xcam" or "sanim";
+            bool parse = entry.Gdf is "xcam" or "sanim";
             yield return new SourceFile(asset, path, parse);
         }
     }
@@ -170,7 +170,6 @@ internal sealed class AssetSources(string sdk, string project)
                 }
 
                 break;
-            case "xanim":
             case "sanim":
             case "xcam":
                 string filename = entry.Text(entry.Gdf == "sanim" ? "animationFile" : "filename");
