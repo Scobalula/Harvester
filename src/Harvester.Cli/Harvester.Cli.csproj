@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>Harvester</AssemblyName>
     <TargetFramework>net11.0</TargetFramework>
+    <ApplicationIcon>Harvester.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>

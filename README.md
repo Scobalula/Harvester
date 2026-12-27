@@ -30,6 +30,7 @@ Run `Harvester --help` for all options.
 ## Libraries
 
 - [CallOfFile](https://github.com/Scobalula/CallOfFile) (MIT)
+- [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT)
 - [K4os.Compression.LZ4](https://github.com/MiloszKrajewski/K4os.Compression.LZ4) (MIT)
 - [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (MIT)
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) (MIT)
