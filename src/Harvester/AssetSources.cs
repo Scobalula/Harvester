@@ -24,7 +24,7 @@ internal sealed class AssetSources(string sdk, string project, string language)
             "behaviortree" or "behaviorstatemachine" => $"behavior/{asset.Name}",
             "animstatemachine" => $"animstatemachines/{asset.Name}",
             "animmappingtable" or "animselectortable" => $"animtables/{asset.Name}",
-            "rawfile" or "scriptparsetree" or "stringtable" => asset.Name,
+            "rawfile" or "scriptparsetree" or "stringtable" or "ttf" or "localize" => asset.Name,
             _ => null
         };
 
@@ -38,13 +38,14 @@ internal sealed class AssetSources(string sdk, string project, string language)
             "sound" => FindSoundZone(asset.Name),
             "soundalias" => FindSoundTable("aliases", asset.Name),
             "soundfile" => FindSoundFile(asset.Name),
-            "stringtable" => FindStringTable(path),
+            "stringtable" or "ttf" => FindShared(path),
+            "localize" => FindLocalizedStrings(asset.Name),
             "behaviortree" or "behaviorstatemachine" or "animstatemachine" or "animmappingtable" or "animselectortable" => FindAiFile(path),
             _ => FindRaw(path)
         };
         bool parse = asset.Type switch
         {
-            "streamerhint" or "animstatemachine" or "soundfile" or "rawfile" => false,
+            "streamerhint" or "animstatemachine" or "soundfile" or "rawfile" or "stringtable" or "ttf" or "localize" => false,
             "scriptparsetree" => Path.GetExtension(path) is not (".gscc" or ".cscc" or ".gshc"),
             _ => true
         };
@@ -273,7 +274,30 @@ internal sealed class AssetSources(string sdk, string project, string language)
         return Path.GetFullPath(relative, Path.Combine(sdk, "model_export"));
     }
 
-    private string FindStringTable(string relative)
+    private string FindLocalizedStrings(string name)
+    {
+        string file = name;
+        if (name.StartsWith('@'))
+        {
+            int separator = name.IndexOf('/');
+            file = separator < 0 ? "_" : name[1..separator];
+        }
+
+        string relative = Path.Combine("localizedstrings", file + ".str");
+        string raw = Path.Combine(sdk, "share", "raw");
+        string[] candidates =
+        [
+            Path.Combine(project, language, relative),
+            Path.Combine(project, "english", relative),
+            Path.Combine(project, relative),
+            Path.Combine(raw, language, relative),
+            Path.Combine(raw, "english", relative),
+            Path.Combine(raw, relative)
+        ];
+        return Path.GetFullPath(candidates.FirstOrDefault(File.Exists) ?? candidates[^1]);
+    }
+
+    private string FindShared(string relative)
     {
         string path = Path.GetFullPath(relative, project);
         if (File.Exists(path))
