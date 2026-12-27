@@ -7,7 +7,7 @@ namespace Harvester.Catalogue;
 
 internal sealed class CatalogueWriter(string sdk)
 {
-    private readonly Dictionary<UInt128, UInt128> _records = [];
+    private readonly Dictionary<ulong, ulong> _records = [];
     private readonly List<GdtDefinition> _definitions = [];
 
     public async Task AddAsync(string path, long size, byte[] hash, Func<Task<byte[]>> download)
@@ -63,18 +63,18 @@ internal sealed class CatalogueWriter(string sdk)
         }
 
         destination.Write(StockIndex.Signature);
-        Span<byte> record = stackalloc byte[32];
+        Span<byte> record = stackalloc byte[16];
         foreach (var (key, fingerprint) in _records.OrderBy(pair => pair.Key))
         {
-            BinaryPrimitives.WriteUInt128LittleEndian(record, key);
-            BinaryPrimitives.WriteUInt128LittleEndian(record[16..], fingerprint);
+            BinaryPrimitives.WriteUInt64LittleEndian(record, key);
+            BinaryPrimitives.WriteUInt64LittleEndian(record[8..], fingerprint);
             destination.Write(record);
         }
     }
 
-    private void Add(UInt128 key, ReadOnlySpan<byte> hash)
+    private void Add(ulong key, ReadOnlySpan<byte> hash)
     {
-        UInt128 fingerprint = BinaryPrimitives.ReadUInt128LittleEndian(hash);
+        ulong fingerprint = BinaryPrimitives.ReadUInt64LittleEndian(hash);
         if (!_records.TryAdd(key, fingerprint) && _records[key] != fingerprint)
         {
             _records[key] = 0;

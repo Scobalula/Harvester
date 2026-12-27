@@ -86,21 +86,21 @@ public sealed class StockCatalogue
         return _index.Find(StockIndex.DefinitionKey(name, null)).HasValue || _index.Find(StockIndex.DefinitionKey(name, gdf)).HasValue;
     }
 
-    private static bool MatchesOtherLineEndings(UInt128 expected, string path)
+    private static bool MatchesOtherLineEndings(ulong expected, string path)
     {
         string unix = File.ReadAllText(path, Encoding.Latin1).Replace("\r\n", "\n");
         string windows = unix.Replace("\n", "\r\n");
         return new[] { unix, windows }.Any(text => Compare(expected, SHA1.HashData(Encoding.Latin1.GetBytes(text))) == StockStatus.Stock);
     }
 
-    private static StockStatus Compare(UInt128 expected, ReadOnlySpan<byte> digest)
+    private static StockStatus Compare(ulong expected, ReadOnlySpan<byte> digest)
     {
         if (expected == 0)
         {
             return StockStatus.Unknown;
         }
 
-        return expected == BinaryPrimitives.ReadUInt128LittleEndian(digest) ? StockStatus.Stock : StockStatus.Modified;
+        return expected == BinaryPrimitives.ReadUInt64LittleEndian(digest) ? StockStatus.Stock : StockStatus.Modified;
     }
 
     private static StockIndex LoadIndex()

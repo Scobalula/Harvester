@@ -21,7 +21,7 @@ internal sealed class FieldTargets(GdtDatabase database, IReadOnlySet<string> bu
     private static Dictionary<string, Dictionary<string, string>> LoadTables()
     {
         using var stream = typeof(FieldTargets).Assembly.GetManifestResourceStream(typeof(FieldTargets), "References.json")!;
-        var groups = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string[]>>>(stream)!;
+        var groups = JsonSerializer.Deserialize(stream, ReferencesContext.Default.DictionaryStringDictionaryStringStringArray)!;
         var tables = new Dictionary<string, Dictionary<string, string>>();
         foreach (var (table, targets) in groups)
         {
