@@ -5,6 +5,7 @@ internal sealed class AssetList(string sdk, string project, string language)
     private readonly HashSet<string> _ignoredTypes = [];
     private readonly HashSet<Asset> _ignored       = [];
     private readonly HashSet<Asset> _shipped       = [];
+    private readonly ZoneSources _zones            = new(sdk, project);
 
     private readonly SortedSet<string> _bundleTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -12,6 +13,7 @@ internal sealed class AssetList(string sdk, string project, string language)
     };
 
     public IReadOnlySet<string> BundleTypes => _bundleTypes;
+    public IReadOnlyList<SourceFile> Packages => _zones.Packages;
 
     public IEnumerable<Asset> Read(IEnumerable<string> lines)
     {
@@ -28,15 +30,15 @@ internal sealed class AssetList(string sdk, string project, string language)
             }
         }
 
-        foreach (string line in lines)
+        foreach (string line in _zones.Expand(lines).Concat(_zones.ReadQueued()))
         {
-            if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+            string[] parts = line.Split(',', StringSplitOptions.TrimEntries);
+            if (parts[0].StartsWith('>') && !parts[0].Equals(">scriptbundle", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            string[] parts = line.Split(',', StringSplitOptions.TrimEntries);
-            if (parts.Length != 2 || parts.Any(string.IsNullOrEmpty))
+            if (parts.Length < 2 || parts.Take(2).Any(string.IsNullOrEmpty))
             {
                 throw new FormatException($"Expected type,name for '{line}'.");
             }
@@ -62,11 +64,23 @@ internal sealed class AssetList(string sdk, string project, string language)
                 case "ignore_type_nostub":
                     _ignoredTypes.UnionWith(name.ToLowerInvariant().Split('|', StringSplitOptions.TrimEntries));
                     break;
+                case "depend":
+                case "ignore_patch":
+                case "ignore_deps":
+                case "includeoverlay":
+                case "csdef":
+                case "footstepdef":
+                    break;
                 default:
                     yield return new Asset(type, name);
                     break;
             }
         }
+    }
+
+    public void Include(Asset owner, string package)
+    {
+        _zones.Queue(owner, package);
     }
 
     public bool IsIgnored(Asset asset)

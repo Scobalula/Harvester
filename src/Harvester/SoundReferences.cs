@@ -60,6 +60,31 @@ internal sealed class SoundReferences(AssetSources sources)
         }
     }
 
+    public static void ReadAliases(Asset owner, string path, List<FileReference> references)
+    {
+        using var parser = new TextFieldParser(path);
+        parser.SetDelimiters(",");
+        parser.HasFieldsEnclosedInQuotes = true;
+        parser.TrimWhiteSpace = false;
+        string[] header = parser.ReadFields() ?? throw new InvalidDataException($"Missing sound alias header in '{path}'.");
+        var columns = AudioFields.Select(field => Array.FindIndex(header, value => value.Equals(field, StringComparison.OrdinalIgnoreCase))).ToArray();
+        int line = 1;
+        while (!parser.EndOfData)
+        {
+            string[] row = parser.ReadFields() ?? [];
+            line++;
+            foreach (int column in columns)
+            {
+                if (column < 0 || column >= row.Length || string.IsNullOrWhiteSpace(row[column]))
+                {
+                    continue;
+                }
+
+                references.Add(new FileReference(path, $"line {line} ({header[column]})", new Asset("soundfile", row[column].Trim()), false) { Owner = owner });
+            }
+        }
+    }
+
     private void ReadSources(SourceFile file, JsonElement root, List<FileReference> references, Queue<SourceFile> linked)
     {
         if (!root.TryGetProperty("Sources", out JsonElement sourceList) || sourceList.ValueKind != JsonValueKind.Array)
@@ -102,31 +127,6 @@ internal sealed class SoundReferences(AssetSources sources)
         foreach (SourceFile bank in sources.ReadSoundBanks(file.Owner))
         {
             linked.Enqueue(bank);
-        }
-    }
-
-    private static void ReadAliases(Asset owner, string path, List<FileReference> references)
-    {
-        using var parser = new TextFieldParser(path);
-        parser.SetDelimiters(",");
-        parser.HasFieldsEnclosedInQuotes = true;
-        parser.TrimWhiteSpace = false;
-        string[] header = parser.ReadFields() ?? throw new InvalidDataException($"Missing sound alias header in '{path}'.");
-        var columns = AudioFields.Select(field => Array.FindIndex(header, value => value.Equals(field, StringComparison.OrdinalIgnoreCase))).ToArray();
-        int line = 1;
-        while (!parser.EndOfData)
-        {
-            string[] row = parser.ReadFields() ?? [];
-            line++;
-            foreach (int column in columns)
-            {
-                if (column < 0 || column >= row.Length || string.IsNullOrWhiteSpace(row[column]))
-                {
-                    continue;
-                }
-
-                references.Add(new FileReference(path, $"line {line} ({header[column]})", new Asset("soundfile", row[column].Trim()), false) { Owner = owner });
-            }
         }
     }
 }

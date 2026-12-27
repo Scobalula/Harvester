@@ -18,7 +18,7 @@ internal sealed class AssetSources(string sdk, string project, string language)
 
         string? path = asset.Type switch
         {
-            "sound" or "soundfile" => asset.Name,
+            "sound" or "soundalias" or "soundfile" => asset.Name,
             "fx" => $"fx/{asset.Name}.efx",
             "streamerhint" => $"streamerhints/{asset.Name}.sth",
             "behaviortree" or "behaviorstatemachine" => $"behavior/{asset.Name}",
@@ -36,6 +36,7 @@ internal sealed class AssetSources(string sdk, string project, string language)
         string source = asset.Type switch
         {
             "sound" => FindSoundZone(asset.Name),
+            "soundalias" => FindSoundTable("aliases", asset.Name),
             "soundfile" => FindSoundFile(asset.Name),
             "stringtable" => FindStringTable(path),
             "behaviortree" or "behaviorstatemachine" or "animstatemachine" or "animmappingtable" or "animselectortable" => FindAiFile(path),
@@ -80,18 +81,6 @@ internal sealed class AssetSources(string sdk, string project, string language)
         {
             yield return new SourceFile(asset, FindRaw("gamedata/weapons/common/attachmenttable.csv"), true);
             yield return new SourceFile(asset, FindRaw("gamedata/weapons/common/attachmentmappingstable.csv"), true);
-        }
-
-        if (entry.Text("csvInclude") is { Length: > 0 } include)
-        {
-            string package = Path.ChangeExtension(include, ".zpkg");
-            string path = Path.Combine(project, "zone_source", package);
-            if (!File.Exists(path))
-            {
-                path = Path.Combine(sdk, "share", "zone_source", package);
-            }
-
-            yield return new SourceFile(asset, path, true);
         }
 
         foreach (string relative in Paths(entry))

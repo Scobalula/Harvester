@@ -3,15 +3,16 @@ using Harvester.Stock;
 
 if (args.Length < 2 || args.Contains("--help"))
 {
-    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [ignore,zone] type,name ...");
+    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [--class <name>] [ignore,zone] type,name ...");
     return args.Contains("--help") ? 0 : 1;
 }
 
 try
 {
-    string sdk      = args[0];
-    string project  = sdk;
-    string language = "all";
+    string sdk        = args[0];
+    string project    = sdk;
+    string language   = "all";
+    string? zoneClass = null;
 
     var catalogue = new StockCatalogue(sdk);
     var requests  = new List<string>();
@@ -26,6 +27,9 @@ try
             case "--language" when i + 1 < args.Length:
                 language = args[++i];
                 break;
+            case "--class" when i + 1 < args.Length:
+                zoneClass = args[++i];
+                break;
             default:
                 requests.Add(args[i]);
                 break;
@@ -35,6 +39,16 @@ try
     if (requests.Count == 0)
     {
         throw new FormatException("Specify at least one asset.");
+    }
+
+    if (zoneClass == null && requests.Any(request => request.StartsWith("include,", StringComparison.OrdinalIgnoreCase)))
+    {
+        zoneClass = "zm_mod_level";
+    }
+
+    if (zoneClass != null)
+    {
+        requests.Insert(0, $">class,{zoneClass}");
     }
 
     var resolver = new AssetResolver(sdk, project, language);

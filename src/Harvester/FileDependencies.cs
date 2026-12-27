@@ -25,6 +25,9 @@ internal sealed class FileDependencies(string sdk, string project, AssetSources 
             case "sound":
                 _sounds.Read(file, references, linked);
                 return true;
+            case "soundalias":
+                SoundReferences.ReadAliases(file.Owner, file.Path, references);
+                return true;
             case "lightdescription":
                 if (_lights.Find(file.Owner.Name)?.Cookie is { } cookie)
                 {

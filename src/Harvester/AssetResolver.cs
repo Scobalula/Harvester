@@ -163,6 +163,10 @@ public sealed class AssetResolver
                     else
                     {
                         files.AddRange(sources.Read(owner, definition));
+                        if (definition.Text("csvInclude") is { Length: > 0 } package)
+                        {
+                            lists.Include(owner, package);
+                        }
                     }
 
                     if (firstReference < fileReferences.Count)
@@ -179,6 +183,7 @@ public sealed class AssetResolver
             }
         }
 
+        files.AddRange(lists.Packages.Distinct());
         foreach (var layout in layouts.Values)
         {
             WithParents(database, layout, entries);
