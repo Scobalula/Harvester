@@ -17,11 +17,12 @@ public partial class PackView : UserControl
     public PackView()
     {
         InitializeComponent();
+        ContentToggle.Attach(AddedList, item => Pack.Toggle(item));
     }
 
-    private void OnRemove(object? sender, RoutedEventArgs e)
+    private void OnAddSounds(object? sender, RoutedEventArgs e)
     {
-        Pack.Toggle((ContentItem)((Button)sender!).DataContext!);
+        Pack.Toggle(Pack.SuggestedSound!);
     }
 
     private async void OnChooseFolder(object? sender, RoutedEventArgs e)

@@ -8,19 +8,9 @@ public sealed class ExportedPackViewModel : ObservableObject
     private readonly PackageBuilder _builder;
 
     /// <summary>
-    /// Gets the name of the pack folder.
-    /// </summary>
-    public string Title => Path.GetFileName(_builder.PackDirectory);
-
-    /// <summary>
     /// Gets the pack folder.
     /// </summary>
     public string Directory => _builder.PackDirectory;
-
-    /// <summary>
-    /// Gets how much was exported, or an empty string if the pack was opened.
-    /// </summary>
-    public string Summary { get; }
 
     /// <summary>
     /// Gets what is missing from the pack or was left out.
@@ -79,13 +69,13 @@ public sealed class ExportedPackViewModel : ObservableObject
     public bool CanBuild => !IsBuilding && !string.IsNullOrWhiteSpace(Name);
 
     /// <summary>
-    /// Gets what is happening, or the name and size of the built package.
+    /// Gets what is happening, or what was exported or built.
     /// </summary>
     public string Status
     {
         get;
         private set => Set(ref field, value);
-    } = string.Empty;
+    }
 
     /// <summary>
     /// Gets why the package could not be built.
@@ -100,15 +90,15 @@ public sealed class ExportedPackViewModel : ObservableObject
     /// Reads the details of a pack.
     /// </summary>
     /// <param name="builder">The builder of the pack.</param>
-    /// <param name="summary">How much was exported.</param>
+    /// <param name="status">What was exported, or an empty string if the pack was opened.</param>
     /// <param name="issues">What is missing from the pack or was left out.</param>
-    public ExportedPackViewModel(PackageBuilder builder, string summary, IReadOnlyList<ReportSection> issues)
+    public ExportedPackViewModel(PackageBuilder builder, string status, IReadOnlyList<ReportSection> issues)
     {
         _builder = builder;
-        Summary  = summary;
+        Status   = status;
         Issues   = ReportRow.Create(issues);
 
-        var info    = File.Exists(builder.InfoPath) ? PackageInfo.Read(builder.InfoPath) : new PackageInfo { Name = Title, Version = "1.0" };
+        var info    = File.Exists(builder.InfoPath) ? PackageInfo.Read(builder.InfoPath) : new PackageInfo { Name = Path.GetFileName(Directory), Version = "1.0" };
         Name        = info.Name;
         Version     = info.Version ?? string.Empty;
         Author      = info.Author ?? string.Empty;

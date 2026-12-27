@@ -31,6 +31,11 @@ public sealed class PackViewModel : ObservableObject
     public string SuggestedName => Items.Select(item => Path.GetFileNameWithoutExtension(item.Name)).FirstOrDefault(name => name.Length > 0, "pack");
 
     /// <summary>
+    /// Gets the name of the new directory.
+    /// </summary>
+    public string TargetName => Path.GetFileName(Target);
+
+    /// <summary>
     /// Gets or sets the entered name.
     /// </summary>
     public string Name
@@ -39,7 +44,7 @@ public sealed class PackViewModel : ObservableObject
         set
         {
             Set(ref field, value);
-            Notify(nameof(Target));
+            Notify(nameof(TargetName));
         }
     } = string.Empty;
 
@@ -52,7 +57,8 @@ public sealed class PackViewModel : ObservableObject
         set
         {
             Set(ref field, value);
-            Notify(nameof(Target));
+            Notify(nameof(TargetName));
+            Notify(nameof(CanExport));
         }
     } = AppContext.BaseDirectory;
 
@@ -91,6 +97,15 @@ public sealed class PackViewModel : ObservableObject
         get;
         private set => Set(ref field, value);
     } = [];
+
+    /// <summary>
+    /// Gets sounds named after the pack that are not in it.
+    /// </summary>
+    public ContentItem? SuggestedSound
+    {
+        get;
+        internal set => Set(ref field, value);
+    }
 
     /// <summary>
     /// Gets how many definitions and files are in the pack.
@@ -174,7 +189,7 @@ public sealed class PackViewModel : ObservableObject
     /// <summary>
     /// Gets whether there is something to export.
     /// </summary>
-    public bool CanExport => !IsBusy && ContentCount > 0;
+    public bool CanExport => !IsBusy && ContentCount > 0 && !string.IsNullOrWhiteSpace(Folder);
 
     /// <summary>
     /// Gets the pack that was exported or opened, or null while making one.
@@ -251,7 +266,7 @@ public sealed class PackViewModel : ObservableObject
     public void Edit()
     {
         Exported = null;
-        Notify(nameof(Target));
+        Notify(nameof(TargetName));
     }
 
     /// <summary>
@@ -279,7 +294,7 @@ public sealed class PackViewModel : ObservableObject
         int version = ++_version;
         Notify(nameof(IsEmpty));
         Notify(nameof(SuggestedName));
-        Notify(nameof(Target));
+        Notify(nameof(TargetName));
         Error = null;
         if (IsEmpty)
         {
@@ -360,7 +375,7 @@ public sealed class PackViewModel : ObservableObject
     {
         var report = Resolve(lines);
         var result = new PackExporter(_sdk, _catalogue).Export(report.Resolution, directory);
-        return new ExportedPackViewModel(new PackageBuilder(directory), Describe(result.Definitions.Count, result.Files.Count), [.. report.Issues, .. report.GetExportIssues(result)]);
+        return new ExportedPackViewModel(new PackageBuilder(directory), "Exported " + Describe(result.Definitions.Count, result.Files.Count), [.. report.Issues, .. report.GetExportIssues(result)]);
     }
 
     private void Show(ResolutionReport? report)

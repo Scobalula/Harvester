@@ -25,6 +25,8 @@ public sealed class LibraryViewModel : ObservableObject
     private readonly CustomContent _content;
     private readonly PackViewModel _pack;
     private IReadOnlyList<ContentItem> _sounds = [];
+    private ContentColumn _sortColumn;
+    private bool _isDescending;
 
     /// <summary>
     /// Gets the categories that have content.
@@ -71,13 +73,14 @@ public sealed class LibraryViewModel : ObservableObject
     } = [];
 
     /// <summary>
-    /// Gets sounds named after the pack that are not in it.
+    /// Gets the heading of the name column.
     /// </summary>
-    public ContentItem? SuggestedSound
-    {
-        get;
-        private set => Set(ref field, value);
-    }
+    public string NameHeading => GetHeading("Name", ContentColumn.Name);
+
+    /// <summary>
+    /// Gets the heading of the type column.
+    /// </summary>
+    public string TypeHeading => GetHeading("Type", ContentColumn.Type);
 
     /// <summary>
     /// Gets whether the SDK is being searched.
@@ -155,6 +158,19 @@ public sealed class LibraryViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Sorts by a column, or reverses the order if it is already sorted by it.
+    /// </summary>
+    /// <param name="column">The column to sort by.</param>
+    public void Sort(ContentColumn column)
+    {
+        _isDescending = column == _sortColumn && !_isDescending;
+        _sortColumn   = column;
+        Notify(nameof(NameHeading));
+        Notify(nameof(TypeHeading));
+        Filter();
+    }
+
+    /// <summary>
     /// Adds the lines of a zone file to the pack.
     /// </summary>
     /// <param name="text">The lines, which may have comments.</param>
@@ -204,12 +220,33 @@ public sealed class LibraryViewModel : ObservableObject
         }
 
         string[] words = SearchText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        Items   = SelectedCategory.Items.Where(item => words.All(word => item.Name.Contains(word, StringComparison.OrdinalIgnoreCase))).ToList();
+        Items   = Order(SelectedCategory.Items.Where(item => words.All(word => item.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))).ToList();
         Message = Items.Count > 0 ? null : "Nothing custom has that in its name.\nIf you just added it, save it in APE and refresh.";
+    }
+
+    private IEnumerable<ContentItem> Order(IEnumerable<ContentItem> items)
+    {
+        if (_sortColumn == ContentColumn.None)
+        {
+            return items;
+        }
+
+        Func<ContentItem, string> key = _sortColumn == ContentColumn.Name ? item => item.Name : item => item.Type;
+        return _isDescending ? items.OrderByDescending(key, StringComparer.OrdinalIgnoreCase) : items.OrderBy(key, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string GetHeading(string title, ContentColumn column)
+    {
+        if (column != _sortColumn)
+        {
+            return title;
+        }
+
+        return _isDescending ? $"{title} \u2193" : $"{title} \u2191";
     }
 
     private void SuggestSound()
     {
-        SuggestedSound = _sounds.FirstOrDefault(sound => !sound.IsInPack && Path.GetFileNameWithoutExtension(sound.Name).Equals(_pack.SuggestedName, StringComparison.OrdinalIgnoreCase));
+        _pack.SuggestedSound = _sounds.FirstOrDefault(sound => !sound.IsInPack && Path.GetFileNameWithoutExtension(sound.Name).Equals(_pack.SuggestedName, StringComparison.OrdinalIgnoreCase));
     }
 }

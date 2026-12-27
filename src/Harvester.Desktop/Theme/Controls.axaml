@@ -5,9 +5,10 @@
     <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="12,0" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+    <Setter Property="MinWidth" Value="76" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -30,7 +31,7 @@
       <Setter Property="Background" Value="{StaticResource ControlHoverBrush}" />
     </Style>
     <Style Selector="^:pressed">
-      <Setter Property="Background" Value="{StaticResource ControlBrush}" />
+      <Setter Property="Background" Value="{StaticResource ControlPressedBrush}" />
     </Style>
     <Style Selector="^:focus-visible">
       <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
@@ -40,7 +41,10 @@
     </Style>
 
     <Style Selector="^.primary">
+      <Setter Property="MinWidth" Value="100" />
       <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource AccentBorderBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
 
       <Style Selector="^:pointerover">
@@ -50,16 +54,18 @@
         <Setter Property="Background" Value="{StaticResource AccentBrush}" />
       </Style>
       <Style Selector="^:focus-visible">
-        <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+        <Setter Property="BorderBrush" Value="White" />
       </Style>
       <Style Selector="^:disabled">
         <Setter Property="Background" Value="{StaticResource ControlBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource FaintTextBrush}" />
         <Setter Property="Opacity" Value="1" />
       </Style>
     </Style>
 
     <Style Selector="^.quiet">
+      <Setter Property="MinWidth" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
@@ -69,20 +75,40 @@
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
       </Style>
       <Style Selector="^:pressed">
-        <Setter Property="Background" Value="{StaticResource PressedBrush}" />
+        <Setter Property="Background" Value="{StaticResource HoverBrush}" />
       </Style>
       <Style Selector="^:focus-visible">
         <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
       </Style>
     </Style>
 
-    <Style Selector="^.icon">
-      <Setter Property="Width" Value="32" />
+    <Style Selector="^.inline">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Margin" Value="0,0,3,0" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <Style Selector="^.heading">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+
+      <Style Selector="^:pointerover">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      </Style>
+      <Style Selector="^:focus-visible">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      </Style>
     </Style>
 
     <Style Selector="^.caption">
+      <Setter Property="MinWidth" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="0" />
@@ -93,7 +119,7 @@
       <Setter Property="FontSize" Value="10" />
 
       <Style Selector="^:pointerover">
-        <Setter Property="Background" Value="{StaticResource PressedBrush}" />
+        <Setter Property="Background" Value="{StaticResource ControlHoverBrush}" />
       </Style>
       <Style Selector="^.close:pointerover">
         <Setter Property="Background" Value="{StaticResource CloseBrush}" />
@@ -104,15 +130,15 @@
 
   <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
     <Setter Property="Background" Value="{StaticResource InputBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     <Setter Property="PlaceholderForeground" Value="{StaticResource FaintTextBrush}" />
     <Setter Property="CaretBrush" Value="{StaticResource TextBrush}" />
-    <Setter Property="SelectionBrush" Value="#801F8A4A" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="SelectionBrush" Value="#5074D44E" />
+    <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="10,0" />
-    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Template">
@@ -128,6 +154,7 @@
                           VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
               <Panel>
                 <TextBlock Foreground="{TemplateBinding PlaceholderForeground}"
+                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                            Text="{TemplateBinding PlaceholderText}"
                            TextWrapping="{TemplateBinding TextWrapping}"
                            IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
@@ -148,9 +175,6 @@
       </ControlTemplate>
     </Setter>
 
-    <Style Selector="^:pointerover">
-      <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
-    </Style>
     <Style Selector="^:focus">
       <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
     </Style>
@@ -160,64 +184,84 @@
     </Style>
   </ControlTheme>
 
+  <ControlTheme x:Key="Card" TargetType="ContentControl">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border CornerRadius="10" Background="{StaticResource CardBrush}" BoxShadow="0 6 20 0 #50000000" />
+          <Border CornerRadius="10" ClipToBounds="True">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" />
+          </Border>
+          <Border CornerRadius="10" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" IsHitTestVisible="False" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="ListScroll" TargetType="ScrollViewer">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <ScrollContentPresenter Name="PART_ContentPresenter" />
+          <ScrollBar Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
   <ControlTheme x:Key="{x:Type ListBox}" TargetType="ListBox">
-    <Setter Property="Background" Value="{StaticResource InputBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{StaticResource ListBrush}" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Panel>
-          <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
-            <ScrollViewer Name="PART_ScrollViewer"
-                          Margin="{TemplateBinding BorderThickness}"
-                          HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
-                          VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
-              <ItemsPresenter Name="PART_ItemsPresenter" Margin="{TemplateBinding Padding}" ItemsPanel="{TemplateBinding ItemsPanel}" />
-            </ScrollViewer>
-          </Border>
-          <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False" />
-        </Panel>
+        <Border Background="{TemplateBinding Background}">
+          <ScrollViewer Name="PART_ScrollViewer"
+                        Theme="{StaticResource ListScroll}"
+                        AllowAutoHide="False"
+                        HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                        VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+            <ItemsPresenter Name="PART_ItemsPresenter" Margin="{TemplateBinding Padding}" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </ScrollViewer>
+        </Border>
       </ControlTemplate>
     </Setter>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="11,0" />
-    <Setter Property="Height" Value="30" />
+    <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <ContentPresenter Name="PART_ContentPresenter"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          CornerRadius="{TemplateBinding CornerRadius}"
-                          Padding="{TemplateBinding Padding}"
-                          Content="{TemplateBinding Content}"
-                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                          VerticalContentAlignment="Center" />
+        <Panel>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+          <Border Name="Focus" BorderBrush="{StaticResource FocusBrush}" BorderThickness="1" CornerRadius="{TemplateBinding CornerRadius}" IsHitTestVisible="False" IsVisible="False" />
+        </Panel>
       </ControlTemplate>
     </Setter>
 
     <Style Selector="^:pointerover">
       <Setter Property="Background" Value="{StaticResource HoverBrush}" />
     </Style>
-    <Style Selector="^:focus-visible">
-      <Setter Property="BorderBrush" Value="{StaticResource FocusBrush}" />
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{StaticResource SelectedBrush}" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#Focus">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Box" Width="16" Height="16" CornerRadius="3" BorderThickness="1" BorderBrush="#5F7078" Background="{StaticResource InputBrush}">
-          <Path Name="Mark" Data="M 3,7 L 6,10 L 11,4" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="1.6" IsVisible="False" />
+        <Border Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="#4CFFFFFF" Background="{StaticResource InputBrush}">
+          <Path Name="Mark" Data="M 3,7 L 6,10 L 11,4" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="2" IsVisible="False" />
         </Border>
       </ControlTemplate>
     </Setter>
@@ -235,25 +279,31 @@
     <Setter Property="Template">
       <ControlTemplate>
         <DockPanel>
-          <ItemsPresenter Name="PART_ItemsPresenter" DockPanel.Dock="Top" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="0,0,0,6" />
+          <Border DockPanel.Dock="Top" Classes="strip">
+            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </Border>
           <ContentPresenter Name="PART_SelectedContentHost" Content="{TemplateBinding SelectedContent}" ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
         </DockPanel>
       </ControlTemplate>
     </Setter>
     <Setter Property="ItemsPanel">
       <ItemsPanelTemplate>
-        <StackPanel Orientation="Horizontal" Spacing="18" />
+        <StackPanel Orientation="Horizontal" Spacing="20" />
       </ItemsPanelTemplate>
     </Setter>
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type TabItem}" TargetType="TabItem">
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Line" Height="28" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent">
-          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+        <Border Background="{TemplateBinding Background}">
+          <Panel>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+            <Border Name="Indicator" Height="2" CornerRadius="1" VerticalAlignment="Bottom" Background="{StaticResource AccentTextBrush}" IsVisible="False" />
+          </Panel>
         </Border>
       </ControlTemplate>
     </Setter>
@@ -264,11 +314,11 @@
     <Style Selector="^:selected">
       <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     </Style>
-    <Style Selector="^:selected /template/ Border#Line">
-      <Setter Property="BorderBrush" Value="{StaticResource HighlightBrush}" />
+    <Style Selector="^:selected /template/ Border#Indicator">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
-    <Style Selector="^:focus-visible /template/ Border#Line">
-      <Setter Property="Background" Value="{StaticResource HoverBrush}" />
+    <Style Selector="^:focus-visible">
+      <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
     </Style>
   </ControlTheme>
 
@@ -277,7 +327,7 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border ClipToBounds="True">
-          <Border Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource HighlightBrush}" />
+          <Border Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource AccentTextBrush}" />
         </Border>
       </ControlTemplate>
     </Setter>
@@ -301,15 +351,19 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="Transparent">
-          <Border Name="Bar" Margin="3" CornerRadius="2" Background="{StaticResource ThumbBrush}" />
+          <Border Name="Bar" Margin="5" CornerRadius="3" Background="{StaticResource ThumbBrush}" />
         </Border>
       </ControlTemplate>
     </Setter>
 
     <Style Selector="^:pointerover /template/ Border#Bar">
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="CornerRadius" Value="5" />
       <Setter Property="Background" Value="{StaticResource ThumbHoverBrush}" />
     </Style>
     <Style Selector="^:pressed /template/ Border#Bar">
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="CornerRadius" Value="5" />
       <Setter Property="Background" Value="{StaticResource ThumbHoverBrush}" />
     </Style>
   </ControlTheme>
@@ -325,25 +379,23 @@
 
   <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
     <Style Selector="^:vertical">
-      <Setter Property="Width" Value="13" />
+      <Setter Property="Width" Value="16" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
-            <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}">
-              <Track.DecreaseButton>
-                <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPage}" />
-              </Track.DecreaseButton>
-              <Track.IncreaseButton>
-                <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPage}" />
-              </Track.IncreaseButton>
-              <Thumb Theme="{StaticResource ScrollThumb}" MinHeight="32" />
-            </Track>
-          </Border>
+          <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_PageUpButton" Theme="{StaticResource ScrollPage}" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPage}" />
+            </Track.IncreaseButton>
+            <Thumb Theme="{StaticResource ScrollThumb}" MinHeight="48" />
+          </Track>
         </ControlTemplate>
       </Setter>
     </Style>
     <Style Selector="^:horizontal">
-      <Setter Property="Height" Value="12" />
+      <Setter Property="Height" Value="16" />
       <Setter Property="Template">
         <ControlTemplate>
           <Track Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
@@ -353,7 +405,7 @@
             <Track.IncreaseButton>
               <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource ScrollPage}" />
             </Track.IncreaseButton>
-            <Thumb Theme="{StaticResource ScrollThumb}" MinWidth="32" />
+            <Thumb Theme="{StaticResource ScrollThumb}" MinWidth="48" />
           </Track>
         </ControlTemplate>
       </Setter>
@@ -375,14 +427,14 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type FlyoutPresenter}" TargetType="FlyoutPresenter">
-    <Setter Property="Background" Value="{StaticResource PanelBrush}" />
-    <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}" />
+    <Setter Property="Background" Value="{StaticResource PopupBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="14" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="16" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Margin="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="0 2 8 0 #80000000">
+        <Border Margin="24,8,24,32" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="0 8 24 0 #60000000">
           <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}" />
         </Border>
       </ControlTemplate>

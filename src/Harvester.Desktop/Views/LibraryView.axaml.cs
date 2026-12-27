@@ -1,6 +1,4 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Harvester.Desktop.ViewModels;
 
@@ -19,7 +17,7 @@ public partial class LibraryView : UserControl
     public LibraryView()
     {
         InitializeComponent();
-        ItemList.AddHandler(KeyDownEvent, OnItemKeyDown, RoutingStrategies.Tunnel);
+        ContentToggle.Attach(ItemList, item => Library.Toggle(item));
     }
 
     /// <inheritdoc/>
@@ -27,23 +25,6 @@ public partial class LibraryView : UserControl
     {
         base.OnLoaded(e);
         SearchBox.Focus();
-    }
-
-    private void OnItemTapped(object? sender, TappedEventArgs e)
-    {
-        if (e.Source is StyledElement { DataContext: ContentItem item })
-        {
-            Library.Toggle(item);
-        }
-    }
-
-    private void OnItemKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Space or Key.Enter && ItemList.SelectedItem is ContentItem item)
-        {
-            Library.Toggle(item);
-            e.Handled = true;
-        }
     }
 
     private void OnLinesOpened(object? sender, EventArgs e)
@@ -56,10 +37,5 @@ public partial class LibraryView : UserControl
         Library.AddLines(LinesBox.Text ?? string.Empty);
         LinesBox.Clear();
         LinesButton.Flyout!.Hide();
-    }
-
-    private void OnAddSounds(object? sender, RoutedEventArgs e)
-    {
-        Library.Toggle(Library.SuggestedSound!);
     }
 }

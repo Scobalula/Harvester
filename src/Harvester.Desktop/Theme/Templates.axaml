@@ -1,11 +1,32 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:models="using:Harvester.Desktop.ViewModels">
+  <DataTemplate x:Key="ContentRowTemplate" x:DataType="models:ContentItem">
+    <Panel>
+      <Border Background="{StaticResource TickedBrush}" IsVisible="{Binding IsInPack}" />
+      <Grid ColumnDefinitions="28,*,132" Margin="12,0,20,0">
+        <CheckBox IsChecked="{Binding IsInPack, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center" Focusable="False" IsHitTestVisible="False" />
+        <TextBlock Grid.Column="1" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"><Run Classes="folder" Text="{Binding Display.Folder}" /><Run Text="{Binding Display.Leaf}" /></TextBlock>
+        <TextBlock Grid.Column="2" Classes="faint" TextTrimming="CharacterEllipsis" Text="{Binding Type}" />
+      </Grid>
+    </Panel>
+  </DataTemplate>
+
   <DataTemplate x:Key="ReportRowTemplate" x:DataType="models:ReportRow">
-    <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{Binding Text}">
-      <TextBlock Classes="row" Classes.sectionTitle="{Binding IsHeading}" Classes.sectionError="{Binding IsError}" Text="{Binding Text}" />
-      <TextBlock Grid.Column="1" Classes="row faint" Text="{Binding Detail}" IsVisible="{Binding IsHeading}" />
-      <TextBlock Classes="row faint" Margin="0,18,0,0" Text="{Binding Detail}" IsVisible="{Binding HasDetailLine}" />
-    </Grid>
+    <Panel>
+      <Border Classes="strip" IsVisible="{Binding IsHeading}">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes.error="{Binding IsError}" Text="{Binding Name}" />
+          <Border Grid.Column="1" Classes="badge" Margin="0,0,8,0">
+            <TextBlock Text="{Binding Type}" />
+          </Border>
+        </Grid>
+      </Border>
+      <Grid ColumnDefinitions="*,132" RowDefinitions="Auto,Auto" Margin="12,7,20,7" IsVisible="{Binding !IsHeading}">
+        <TextBlock Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"><Run Classes="folder" Text="{Binding Display.Folder}" /><Run Text="{Binding Display.Leaf}" /></TextBlock>
+        <TextBlock Grid.Column="1" Classes="faint" TextTrimming="CharacterEllipsis" Text="{Binding Type}" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="faint" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" IsVisible="{Binding !!Detail.Length}" />
+      </Grid>
+    </Panel>
   </DataTemplate>
 </ResourceDictionary>

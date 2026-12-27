@@ -1,28 +1,63 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="FrameBrush" Color="#0D1011" />
-  <SolidColorBrush x:Key="SurfaceBrush" Color="#15191B" />
-  <SolidColorBrush x:Key="PanelBrush" Color="#1C2225" />
-  <SolidColorBrush x:Key="InputBrush" Color="#0D1011" />
-  <SolidColorBrush x:Key="LineBrush" Color="#2B3337" />
-  <SolidColorBrush x:Key="ControlBrush" Color="#293236" />
-  <SolidColorBrush x:Key="ControlHoverBrush" Color="#354146" />
-  <SolidColorBrush x:Key="ControlBorderBrush" Color="#3F4C52" />
-  <SolidColorBrush x:Key="HoverBrush" Color="#12FFFFFF" />
-  <SolidColorBrush x:Key="PressedBrush" Color="#22FFFFFF" />
-  <SolidColorBrush x:Key="TextBrush" Color="#F2F5F3" />
-  <SolidColorBrush x:Key="MutedTextBrush" Color="#B3BFBA" />
-  <SolidColorBrush x:Key="FaintTextBrush" Color="#8E9B96" />
-  <SolidColorBrush x:Key="AccentBrush" Color="#1F8A4A" />
-  <SolidColorBrush x:Key="AccentHoverBrush" Color="#259C55" />
-  <SolidColorBrush x:Key="HighlightBrush" Color="#3CCB7C" />
-  <SolidColorBrush x:Key="FocusBrush" Color="#5F7078" />
-  <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="ThumbBrush" Color="#445157" />
-  <SolidColorBrush x:Key="ThumbHoverBrush" Color="#5B6B72" />
-  <SolidColorBrush x:Key="WarningBrush" Color="#F0B64A" />
-  <SolidColorBrush x:Key="ErrorBrush" Color="#FF7F74" />
+  <SolidColorBrush x:Key="BackdropBrush" Color="#0B0E0D" />
+  <RadialGradientBrush x:Key="GlowBrush" Center="50%,0%" GradientOrigin="50%,0%" RadiusX="75%" RadiusY="75%">
+    <GradientStop Offset="0" Color="#3050C878" />
+    <GradientStop Offset="0.45" Color="#1450C878" />
+    <GradientStop Offset="1" Color="#0050C878" />
+  </RadialGradientBrush>
+  <SolidColorBrush x:Key="CardBrush" Color="#1A201E" />
+  <LinearGradientBrush x:Key="CardBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#4A5853" />
+    <GradientStop Offset="0.12" Color="#2B3431" />
+    <GradientStop Offset="1" Color="#242C29" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="ListBrush" Color="#101413" />
+  <SolidColorBrush x:Key="StripBrush" Color="#141918" />
+  <SolidColorBrush x:Key="InputBrush" Color="#0E1211" />
+  <SolidColorBrush x:Key="PopupBrush" Color="#222A28" />
+  <SolidColorBrush x:Key="LineBrush" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="ControlBrush" Color="#2A3230" />
+  <SolidColorBrush x:Key="ControlHoverBrush" Color="#353F3C" />
+  <SolidColorBrush x:Key="ControlPressedBrush" Color="#232A28" />
+  <LinearGradientBrush x:Key="ControlBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#697A74" />
+    <GradientStop Offset="0.5" Color="#414D49" />
+    <GradientStop Offset="1" Color="#36413D" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="FieldBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#222A27" />
+    <GradientStop Offset="1" Color="#35403C" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="AccentBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#CBF8B4" />
+    <GradientStop Offset="0.5" Color="#8FE56D" />
+    <GradientStop Offset="1" Color="#6CC949" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="HoverBrush" Color="#0CFFFFFF" />
+  <SolidColorBrush x:Key="SelectedBrush" Color="#17FFFFFF" />
+  <SolidColorBrush x:Key="TickedBrush" Color="#1450C878" />
+  <SolidColorBrush x:Key="BadgeBrush" Color="#1CFFFFFF" />
+  <SolidColorBrush x:Key="WarningBadgeBrush" Color="#2EFFB547" />
+  <SolidColorBrush x:Key="TextBrush" Color="#F1F5F2" />
+  <SolidColorBrush x:Key="MutedTextBrush" Color="#AEBAB4" />
+  <SolidColorBrush x:Key="FaintTextBrush" Color="#8B9892" />
+  <SolidColorBrush x:Key="AccentBrush" Color="#7EDC5A" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#95EC72" />
+  <SolidColorBrush x:Key="AccentTextBrush" Color="#8CE665" />
+  <SolidColorBrush x:Key="OnAccentBrush" Color="#0A1707" />
+  <LinearGradientBrush x:Key="FocusBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Offset="0" Color="#A8ED88" />
+    <GradientStop Offset="0.5" Color="#7EDC5A" />
+    <GradientStop Offset="1" Color="#59AD3C" />
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="ThumbBrush" Color="#4CFFFFFF" />
+  <SolidColorBrush x:Key="ThumbHoverBrush" Color="#80FFFFFF" />
+  <SolidColorBrush x:Key="WarningBrush" Color="#FFC15E" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="#FF8478" />
   <SolidColorBrush x:Key="CloseBrush" Color="#C42B1C" />
 
+  <x:Double x:Key="ControlHeight">32</x:Double>
+  <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 </ResourceDictionary>

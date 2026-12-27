@@ -54,12 +54,12 @@ public sealed class ResolutionReport
         var names       = resolution.Definitions.ToDictionary(source => source.Entry.Id, source => $"{source.Entry.Gdf},{source.Entry.Name}");
         var gdtUsers    = resolution.References.Select(reference => KeyValuePair.Create(reference.Target, names[reference.EntryId]));
         var fileUsers   = resolution.FileReferences.Select(reference => KeyValuePair.Create(reference.Target, $"{reference.Owner}"));
-        var definitions = resolution.Definitions.Select(source => Describe($"{source.Entry.Gdf},{source.Entry.Name}", catalogue.Classify(source)));
+        var definitions = resolution.Definitions.Select(source => Describe(source.Entry.Gdf, source.Entry.Name, catalogue.Classify(source)));
 
         _users       = gdtUsers.Concat(fileUsers).Distinct().ToLookup(user => user.Key, user => user.Value);
         MissingFiles = resolution.Files.Where(file => !File.Exists(file.Path)).ToList();
         Definitions  = definitions.OfType<ReportLine>().ToList();
-        Files        = resolution.Files.Except(MissingFiles).Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => Describe(GetRelativePath(path), catalogue.Classify(path))).OfType<ReportLine>().ToList();
+        Files        = resolution.Files.Except(MissingFiles).Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => Describe(string.Empty, GetRelativePath(path), catalogue.Classify(path))).OfType<ReportLine>().ToList();
         Issues       = FindIssues();
     }
 
@@ -72,9 +72,9 @@ public sealed class ResolutionReport
     {
         return RemoveEmpty(
         [
-            new ReportSection("Replaces stock files", false, exported.ModifiedFiles.Select(path => new ReportLine(GetRelativePath(path), string.Empty)).ToList()),
-            new ReportSection("Edited stock definitions left out", false, exported.OmittedDefinitions.Select(source => new ReportLine($"{source.Entry.Gdf},{source.Entry.Name}", $"{GetRelativePath(source.Entry.SourcePath)}:{source.StartLine}")).ToList()),
-            new ReportSection("Files left out, cannot tell if they are stock", false, exported.OmittedFiles.Select(path => new ReportLine(GetRelativePath(path), string.Empty)).ToList())
+            new ReportSection("Replaces stock files", false, exported.ModifiedFiles.Select(path => new ReportLine(string.Empty, GetRelativePath(path), string.Empty)).ToList()),
+            new ReportSection("Edited stock definitions left out", false, exported.OmittedDefinitions.Select(source => new ReportLine(source.Entry.Gdf, source.Entry.Name, $"{GetRelativePath(source.Entry.SourcePath)}:{source.StartLine}")).ToList()),
+            new ReportSection("Files left out, cannot tell if they are stock", false, exported.OmittedFiles.Select(path => new ReportLine(string.Empty, GetRelativePath(path), string.Empty)).ToList())
         ]);
     }
 
@@ -82,12 +82,12 @@ public sealed class ResolutionReport
     {
         return RemoveEmpty(
         [
-            new ReportSection("Assets not found", true, Resolution.Missing.Select(asset => new ReportLine($"{asset}", DescribeUsers(_users[asset]))).ToList()),
-            new ReportSection("Unreadable assets", true, Resolution.Invalid.Select(invalid => new ReportLine($"{invalid.Key}", invalid.Value)).ToList()),
-            new ReportSection("Missing files", true, MissingFiles.GroupBy(file => file.Path, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(GetRelativePath(group.Key), DescribeUsers(group.Select(file => $"{file.Owner}")))).ToList()),
-            new ReportSection("Lines skipped", false, Resolution.SkippedLines.Select(line => new ReportLine(line.Text, DescribeSkipped(line))).ToList()),
-            new ReportSection("Missing shaders", false, Resolution.MissingShaders.GroupBy(shader => shader.Name, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(group.Key, DescribeUsers(group.Select(shader => shader.Techset)))).ToList()),
-            new ReportSection("Missing assets the linker allows", false, Resolution.MissingOptional.Select(asset => new ReportLine($"{asset}", DescribeUsers(_users[asset]))).ToList())
+            new ReportSection("Assets not found", true, Resolution.Missing.Select(asset => new ReportLine(asset.Type, asset.Name, DescribeUsers(_users[asset]))).ToList()),
+            new ReportSection("Unreadable assets", true, Resolution.Invalid.Select(invalid => new ReportLine(invalid.Key.Type, invalid.Key.Name, invalid.Value)).ToList()),
+            new ReportSection("Missing files", true, MissingFiles.GroupBy(file => file.Path, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(string.Empty, GetRelativePath(group.Key), DescribeUsers(group.Select(file => $"{file.Owner}")))).ToList()),
+            new ReportSection("Lines skipped", false, Resolution.SkippedLines.Select(line => new ReportLine(string.Empty, line.Text, DescribeSkipped(line))).ToList()),
+            new ReportSection("Missing shaders", false, Resolution.MissingShaders.GroupBy(shader => shader.Name, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(string.Empty, group.Key, DescribeUsers(group.Select(shader => shader.Techset)))).ToList()),
+            new ReportSection("Missing assets the linker allows", false, Resolution.MissingOptional.Select(asset => new ReportLine(asset.Type, asset.Name, DescribeUsers(_users[asset]))).ToList())
         ]);
     }
 
@@ -96,14 +96,14 @@ public sealed class ResolutionReport
         return sections.Where(section => section.Lines.Count > 0).ToList();
     }
 
-    private static ReportLine? Describe(string text, StockStatus status)
+    private static ReportLine? Describe(string type, string name, StockStatus status)
     {
         if (status == StockStatus.Stock)
         {
             return null;
         }
 
-        return new ReportLine(text, status == StockStatus.Custom ? string.Empty : $"{status}");
+        return new ReportLine(type, name, status == StockStatus.Custom ? string.Empty : $"{status}");
     }
 
     private string DescribeSkipped(SkippedLine line)

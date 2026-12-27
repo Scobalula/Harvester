@@ -24,14 +24,9 @@ public sealed class ContentItem(string line, string type, string name) : Observa
     public string Name { get; } = name;
 
     /// <summary>
-    /// Gets the part of the name before the last slash.
+    /// Gets the folder and last part of the name.
     /// </summary>
-    public string Folder { get; } = name[..(name.LastIndexOfAny(['\\', '/']) + 1)];
-
-    /// <summary>
-    /// Gets the part of the name after the last slash.
-    /// </summary>
-    public string Leaf { get; } = name[(name.LastIndexOfAny(['\\', '/']) + 1)..];
+    public DisplayName Display { get; } = new(name);
 
     /// <summary>
     /// Gets or sets whether the item is in the pack.

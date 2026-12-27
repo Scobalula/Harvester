@@ -1,19 +1,20 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
   <Style Selector="TextBlock.icon">
     <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-    <Setter Property="FontSize" Value="14" />
-    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="16" />
   </Style>
   <Style Selector="TextBlock.label">
     <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBlock.faint">
     <Setter Property="Foreground" Value="{StaticResource FaintTextBrush}" />
   </Style>
-  <Style Selector="TextBlock.warning">
-    <Setter Property="Foreground" Value="{StaticResource WarningBrush}" />
+  <Style Selector="TextBlock.success">
+    <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
   </Style>
   <Style Selector="TextBlock.error">
     <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
@@ -21,10 +22,45 @@
   </Style>
   <Style Selector="TextBlock.title">
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
   <Style Selector="Run.folder">
     <Setter Property="Foreground" Value="{StaticResource FaintTextBrush}" />
+  </Style>
+
+  <Style Selector="Border.strip">
+    <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="Background" Value="{StaticResource StripBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1" />
+    <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Border.footer">
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+  <Style Selector="Border.path">
+    <Setter Property="Height" Value="{StaticResource ControlHeight}" />
+    <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+  <Style Selector="Border.badge">
+    <Setter Property="Background" Value="{StaticResource BadgeBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="MinWidth" Value="16" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextElement.FontSize" Value="11" />
+  </Style>
+  <Style Selector="Border.badge TextBlock">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.badge.warning">
+    <Setter Property="Background" Value="{StaticResource WarningBadgeBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{StaticResource WarningBrush}" />
   </Style>
 
   <Style Selector="Button.maximize">
@@ -35,44 +71,36 @@
   </Style>
 
   <Style Selector="GridSplitter">
-    <Setter Property="Width" Value="5" />
+    <Setter Property="Width" Value="8" />
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
   <Style Selector="ListBox.sidebar">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="8,12" />
-  </Style>
-  <Style Selector="ListBox.sidebar ListBoxItem">
-    <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-    <Setter Property="Height" Value="32" />
     <Setter Property="Padding" Value="8,0" />
   </Style>
+  <Style Selector="ListBox.sidebar ListBoxItem">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
   <Style Selector="ListBox.sidebar ListBoxItem:selected">
-    <Setter Property="Background" Value="{StaticResource PressedBrush}" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
   </Style>
-
-  <Style Selector="ListBox.sidebar ListBoxItem:selected TextBlock.icon">
-    <Setter Property="Foreground" Value="{StaticResource HighlightBrush}" />
-  </Style>
-
-  <Style Selector="ListBox.report ListBoxItem">
-    <Setter Property="Height" Value="NaN" />
-    <Setter Property="Padding" Value="11,4" />
-    <Setter Property="Focusable" Value="False" />
-  </Style>
-  <Style Selector="TextBlock.row">
-    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-  </Style>
-  <Style Selector="TextBlock.sectionTitle">
+  <Style Selector="ListBox.sidebar ListBoxItem:selected TextBlock.name">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="TextBlock.sectionError">
-    <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+  <Style Selector="ListBox.sidebar ListBoxItem:selected TextBlock.icon">
+    <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
+  </Style>
+
+  <Style Selector="ListBox.content">
+    <Setter Property="ItemTemplate" Value="{StaticResource ContentRowTemplate}" />
+  </Style>
+  <Style Selector="ListBox.report">
+    <Setter Property="ItemTemplate" Value="{StaticResource ReportRowTemplate}" />
   </Style>
   <Style Selector=":is(UserControl).library:disabled">
     <Setter Property="Opacity" Value="0.5" />

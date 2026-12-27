@@ -14,15 +14,18 @@
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="40"
-        Background="{StaticResource SurfaceBrush}"
+        Background="{StaticResource BackdropBrush}"
         Foreground="{StaticResource TextBrush}"
-        FontFamily="Segoe UI"
-        FontSize="13">
-  <Grid RowDefinitions="40,*">
-    <Border Background="{StaticResource FrameBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" WindowDecorationProperties.ElementRole="TitleBar">
+        FontFamily="{StaticResource TextFont}"
+        FontSize="13"
+        TextOptions.TextRenderingMode="Antialias">
+  <Grid RowDefinitions="40,*,Auto">
+    <Border Grid.RowSpan="3" Background="{StaticResource GlowBrush}" IsHitTestVisible="False" />
+
+    <Border Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
-        <Image Source="/Harvester.ico" Width="20" Height="20" Margin="14,0,8,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
-        <TextBlock Grid.Column="1" Text="Harvester" VerticalAlignment="Center" />
+        <Image Source="/Harvester.ico" Width="20" Height="20" Margin="16,0,10,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <TextBlock Grid.Column="1" Classes="title" Text="Harvester" />
         <Button Grid.Column="2"
                 Classes="quiet"
                 Height="28"
@@ -41,17 +44,33 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,430" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Grid Grid.Row="1" ColumnDefinitions="*,430" ColumnSpacing="8" Margin="0,0,8,0" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}">
       <views:LibraryView Classes="library" DataContext="{Binding Library}" IsEnabled="{Binding $parent[Window].((models:MainViewModel)DataContext).Pack.IsEditable, FallbackValue=False}" />
       <views:PackView Grid.Column="1" DataContext="{Binding Pack}" />
-      <GridSplitter Grid.Column="1" />
+      <GridSplitter Grid.Column="1" Margin="-8,0,0,0" />
     </Grid>
 
-    <StackPanel Grid.Row="1" Width="420" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNull}}">
-      <TextBlock Classes="title" Text="Black Ops III was not found" />
-      <TextBlock TextWrapping="Wrap" Text="Choose the folder that has the Mod Tools in it. If you just installed them, open the launcher once first." />
+    <StackPanel Grid.Row="1" Width="440" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNull}}">
+      <TextBlock Classes="title" FontSize="20" Text="Black Ops III was not found" />
+      <TextBlock FontSize="14" LineHeight="20" TextWrapping="Wrap" Text="Choose the folder that has the Mod Tools in it. If you just installed them, open the launcher once first." />
       <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-      <Button HorizontalAlignment="Left" Content="Choose folder..." Click="OnChooseSdk" />
+      <Button Classes="primary" HorizontalAlignment="Left" Content="Choose folder..." Click="OnChooseSdk" />
     </StackPanel>
+
+    <Border Grid.Row="2" Height="{StaticResource ControlHeight}" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Panel>
+        <ProgressBar VerticalAlignment="Top">
+          <ProgressBar.IsIndeterminate>
+            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+              <Binding Path="Library.IsLoading" FallbackValue="False" />
+              <Binding Path="Pack.IsBusy" FallbackValue="False" />
+              <Binding Path="Pack.Exported.IsBuilding" FallbackValue="False" TargetNullValue="False" />
+            </MultiBinding>
+          </ProgressBar.IsIndeterminate>
+        </ProgressBar>
+        <TextBlock Classes="faint" Margin="18,0" Text="{Binding Library.Items.Count, StringFormat='Items: {0:N0}'}" />
+        <TextBlock Classes="faint" Margin="20,0" HorizontalAlignment="Right" Text="{Binding Pack.Status}" IsVisible="{Binding Pack.Exported, Converter={x:Static ObjectConverters.IsNull}}" />
+      </Panel>
+    </Border>
   </Grid>
 </Window>
