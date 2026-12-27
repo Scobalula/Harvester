@@ -34,7 +34,8 @@ public sealed class AssetResolver
         using var database = new GdtDatabase(Path.Combine(_sdk, "gdtdb", "gdt.db"));
         var lists        = new AssetList(_sdk, _project, _language);
         var sources      = new AssetSources(_sdk, _project, _language);
-        var fields       = new GdtReferences(_sdk, database, lists.BundleTypes);
+        var techniques   = new MaterialTechniques(_sdk, _project);
+        var fields       = new GdtReferences(techniques, database, lists.BundleTypes);
         var dependencies = new FileDependencies(_sdk, _project, sources, database);
         var models       = new ModelReferences(sources, database);
         var animations   = new AnimationReferences(_sdk);
@@ -56,6 +57,7 @@ public sealed class AssetResolver
         var missingSources    = new List<SourceFile>();
         var pending           = new Queue<Asset>();
         var layouts           = new Dictionary<long, GdtEntry>();
+        var techsets          = new HashSet<Asset>();
 
         foreach (Asset root in lists.Read(lines))
         {
@@ -166,6 +168,15 @@ public sealed class AssetResolver
                         if (definition.Text("csvInclude") is { Length: > 0 } package)
                         {
                             lists.Include(owner, package);
+                        }
+                    }
+
+                    if (definition.Gdf == "material" && definition.Text("materialType") is { Length: > 0 } materialType)
+                    {
+                        var techset = new Asset("techset", materialType);
+                        if (techsets.Add(techset))
+                        {
+                            files.AddRange(techniques.Find(materialType).Files.Select(path => new SourceFile(techset, path, false)));
                         }
                     }
 

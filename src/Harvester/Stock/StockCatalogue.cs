@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using System.Text;
 using Harvester.Gdt;
 
 namespace Harvester.Stock;
@@ -50,7 +51,7 @@ public sealed class StockCatalogue
     }
 
     /// <summary>
-    /// Compares a resolved file with the fingerprint at its SDK-relative path.
+    /// Compares a resolved file with the fingerprint at its SDK-relative path, ignoring line endings.
     /// </summary>
     /// <param name="path">The resolved source path.</param>
     /// <returns>The status of the file.</returns>
@@ -68,8 +69,23 @@ public sealed class StockCatalogue
             return StockStatus.Custom;
         }
 
-        using var file = File.OpenRead(path);
-        return Compare(expected.Value, SHA1.HashData(file));
+        using (var file = File.OpenRead(path))
+        {
+            var status = Compare(expected.Value, SHA1.HashData(file));
+            if (status != StockStatus.Modified)
+            {
+                return status;
+            }
+        }
+
+        return MatchesOtherLineEndings(expected.Value, path) ? StockStatus.Stock : StockStatus.Modified;
+    }
+
+    private static bool MatchesOtherLineEndings(UInt128 expected, string path)
+    {
+        string unix = File.ReadAllText(path, Encoding.Latin1).Replace("\r\n", "\n");
+        string windows = unix.Replace("\n", "\r\n");
+        return new[] { unix, windows }.Any(text => Compare(expected, SHA1.HashData(Encoding.Latin1.GetBytes(text))) == StockStatus.Stock);
     }
 
     private static StockStatus Compare(UInt128 expected, ReadOnlySpan<byte> digest)

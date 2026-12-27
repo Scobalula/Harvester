@@ -3,7 +3,7 @@ using Harvester.Stock;
 
 if (args.Length < 2 || args.Contains("--help"))
 {
-    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [--class <name>] [ignore,zone] type,name ...");
+    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [--class <name>] [--export <path>] [ignore,zone] type,name ...");
     return args.Contains("--help") ? 0 : 1;
 }
 
@@ -13,6 +13,7 @@ try
     string project    = sdk;
     string language   = "all";
     string? zoneClass = null;
+    string? export    = null;
 
     var catalogue = new StockCatalogue(sdk);
     var requests  = new List<string>();
@@ -29,6 +30,9 @@ try
                 break;
             case "--class" when i + 1 < args.Length:
                 zoneClass = args[++i];
+                break;
+            case "--export" when i + 1 < args.Length:
+                export = args[++i];
                 break;
             default:
                 requests.Add(args[i]);
@@ -106,7 +110,38 @@ try
     }
 
     Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files, {result.MissingOptional.Count} warnings");
-    return result.Missing.Count == 0 && missingFiles == 0 ? 0 : 2;
+    if (result.Missing.Count > 0 || missingFiles > 0)
+    {
+        if (export != null)
+        {
+            Console.Error.WriteLine("Nothing was exported because the resolution is incomplete.");
+        }
+
+        return 2;
+    }
+
+    if (export != null)
+    {
+        var exported = new PackExporter(sdk, catalogue).Export(result, export);
+        foreach (string path in exported.ModifiedFiles)
+        {
+            Console.Error.WriteLine($"Warning — replaces stock file {path}");
+        }
+
+        foreach (var source in exported.OmittedDefinitions)
+        {
+            Console.Error.WriteLine($"Warning — left out {catalogue.Classify(source)} stock entry {source.Entry.Gdf},{source.Entry.Name}  {source.Entry.SourcePath}:{source.StartLine}");
+        }
+
+        foreach (string path in exported.OmittedFiles)
+        {
+            Console.Error.WriteLine($"Warning — left out file without a stock comparison {path}");
+        }
+
+        Console.WriteLine($"Exported {exported.Definitions.Count} definitions and {exported.Files.Count} files to {Path.GetFullPath(export)}");
+    }
+
+    return 0;
 }
 catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException)
 {

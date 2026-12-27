@@ -2,11 +2,10 @@ using System.Text.Json;
 
 namespace Harvester.Gdt;
 
-internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlySet<string> bundleTypes)
+internal sealed class GdtReferences(MaterialTechniques techniques, GdtDatabase database, IReadOnlySet<string> bundleTypes)
 {
     private static readonly Dictionary<string, Dictionary<string, string>> Targets = LoadTargets();
-    private readonly MaterialTextures _textures = new(sdk);
-    private readonly BundleReferences _bundles  = new(database);
+    private readonly BundleReferences _bundles = new(database);
 
     public IEnumerable<AssetReference> Read(GdtEntry entry, bool useDeclaredModelMaterials)
     {
@@ -83,7 +82,7 @@ internal sealed class GdtReferences(string sdk, GdtDatabase database, IReadOnlyS
                 continue;
             }
 
-            if (type == "material" && target == "image" && !_textures.Uses(entry.Text("materialType"), key))
+            if (type == "material" && target == "image" && !techniques.Find(entry.Text("materialType")).UsesImage(key))
             {
                 continue;
             }
