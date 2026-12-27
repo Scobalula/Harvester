@@ -8,7 +8,7 @@ internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) 
 
     private static readonly HashSet<string> AccuracyTypes = ["bullet", "projectile", "gas"];
     private static readonly HashSet<string> LinkedWeapons = ["altweapon", "dualwieldweapon", "splitweapon"];
-    private static readonly string[] SharedTables         = ["gamedata/playeranim/playeranimtypes.txt", "gamedata/weapons/common/attachmenttable.csv"];
+    private static readonly string[] SharedTables         = ["gamedata/playeranim/playeranimtypes.txt", "gamedata/weapons/common/attachmenttable.csv", "weapon_gripanims.csv"];
 
     private bool _hasSharedTables;
 
