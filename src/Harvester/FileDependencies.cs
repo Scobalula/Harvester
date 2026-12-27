@@ -47,6 +47,9 @@ internal sealed class FileDependencies(string sdk, string project, AssetSources 
             case "behaviortree":
                 ReadBehavior(file, references, linked);
                 return true;
+            case "scriptparsetree":
+                ReadInserts(file, linked);
+                return true;
             case "animselectortable":
                 string path = sources.FindAiFile("animtables/ast_definitions.json");
                 if (File.Exists(path))
@@ -72,6 +75,18 @@ internal sealed class FileDependencies(string sdk, string project, AssetSources 
         if (!string.IsNullOrWhiteSpace(image) && !image.Equals("$white", StringComparison.OrdinalIgnoreCase))
         {
             references.Add(new FileReference(file.Path, field, new Asset("image", image), false));
+        }
+    }
+
+    private void ReadInserts(SourceFile file, Queue<SourceFile> linked)
+    {
+        var tokens = new SourceTokens(ReadText(file.Path), ";");
+        while (tokens.MoveNext())
+        {
+            if (!tokens.Quoted && tokens.Value.Equals("#insert", StringComparison.OrdinalIgnoreCase) && tokens.MoveNext())
+            {
+                linked.Enqueue(new SourceFile(file.Owner, sources.FindRaw(tokens.Value), true));
+            }
         }
     }
 

@@ -43,13 +43,23 @@ internal sealed class AssetSources(string sdk, string project, string language)
         };
         bool parse = asset.Type switch
         {
-            "streamerhint" or "animstatemachine" or "soundfile" => false,
-            "sound" => true,
-            "rawfile" => Path.GetExtension(path) is ".lua" or ".luac",
+            "streamerhint" or "animstatemachine" or "soundfile" or "rawfile" => false,
+            "scriptparsetree" => Path.GetExtension(path) is not (".gscc" or ".cscc" or ".gshc"),
             _ => true
         };
 
         return new SourceFile(asset, source, parse);
+    }
+
+    public string FindRaw(string relative)
+    {
+        string path = Path.GetFullPath(relative, project);
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        return Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
     }
 
     public string FindAiFile(string relative)
@@ -272,17 +282,6 @@ internal sealed class AssetSources(string sdk, string project, string language)
     private string ModelPath(string relative)
     {
         return Path.GetFullPath(relative, Path.Combine(sdk, "model_export"));
-    }
-
-    private string FindRaw(string relative)
-    {
-        string path = Path.GetFullPath(relative, project);
-        if (File.Exists(path))
-        {
-            return path;
-        }
-
-        return Path.GetFullPath(relative, Path.Combine(sdk, "share", "raw"));
     }
 
     private string FindStringTable(string relative)
