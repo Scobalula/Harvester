@@ -4,7 +4,11 @@ Exports custom assets from the Black Ops III Mod Tools.
 
 ## Usage
 
-Open `Harvester.exe`, tick what you want to export and press Export. It also works from a terminal:
+Open `Harvester.exe`, tick what you want to export and press Export.
+
+![The Harvester window](assets/screenshot.png)
+
+It also works from a terminal:
 
 ```
 Harvester export xmodel,my_model D:\Packs\my_pack
