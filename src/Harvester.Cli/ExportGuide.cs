@@ -6,11 +6,14 @@ namespace Harvester.Cli;
 
 internal sealed class ExportGuide
 {
+    private const string ExportChoice  = "Export content from the Mod Tools";
+    private const string PackChoice    = "Build an exported pack into one file";
     private const string PackageChoice = "A package (.zpkg)";
     private const string AssetChoice   = "A model, weapon, effect or other asset";
     private const string LinesChoice   = "Lines from a zone file, like xmodel,john";
     private const string OpenChoice    = "Open the folder";
-    private const string AgainChoice   = "Export something else";
+    private const string BuildChoice   = "Build it into one file to share";
+    private const string AgainChoice   = "Do something else";
     private const string QuitChoice    = "Quit";
     private const string SearchChoice  = "Search again";
     private const int PageSize         = 15;
@@ -31,10 +34,19 @@ internal sealed class ExportGuide
         do
         {
             AnsiConsole.WriteLine();
-            string? directory = null;
+            string? pack   = null;
+            string? folder = null;
             try
             {
-                directory = Export(sdk);
+                if (Choose("What do you want to do?", [ExportChoice, PackChoice]) == ExportChoice)
+                {
+                    pack   = Export(sdk);
+                    folder = pack;
+                }
+                else
+                {
+                    folder = Build(AskPath(new TextPrompt<string>("Paste the folder of the pack:")));
+                }
             }
             catch (Exception error)
             {
@@ -42,7 +54,7 @@ internal sealed class ExportGuide
             }
 
             AnsiConsole.WriteLine();
-            choice = AskNext(directory);
+            choice = AskNext(pack, folder);
         }
         while (choice != QuitChoice);
 
@@ -65,24 +77,78 @@ internal sealed class ExportGuide
         return SdkDirectory.Find(directory);
     }
 
-    private static string AskNext(string? directory)
+    private static string AskNext(string? pack, string? folder)
     {
         while (true)
         {
             var prompt = new SelectionPrompt<string>().Title("What next?");
-            if (directory != null)
+            if (folder != null)
             {
                 prompt.AddChoice(OpenChoice);
             }
 
+            if (pack != null)
+            {
+                prompt.AddChoice(BuildChoice);
+            }
+
             string choice = AnsiConsole.Prompt(prompt.AddChoices(AgainChoice, QuitChoice));
-            if (choice != OpenChoice)
+            if (choice == OpenChoice)
+            {
+                Process.Start(new ProcessStartInfo(folder!) { UseShellExecute = true });
+            }
+            else if (choice == BuildChoice)
+            {
+                try
+                {
+                    folder = Build(pack!);
+                    pack   = null;
+                }
+                catch (Exception error)
+                {
+                    ErrorReport.Write(error);
+                }
+            }
+            else
             {
                 return choice;
             }
-
-            Process.Start(new ProcessStartInfo(directory!) { UseShellExecute = true });
         }
+    }
+
+    private static string? Build(string pack)
+    {
+        var builder = new PackageBuilder(pack);
+        if (File.Exists(builder.InfoPath))
+        {
+            Console.WriteLine($"Using the details in {builder.InfoPath}");
+        }
+        else
+        {
+            Console.WriteLine($"To include a readme or license, put README.md or LICENSE.txt in {builder.PackDirectory} now.");
+            AskInfo(Path.GetFileName(builder.PackDirectory)).Write(builder.InfoPath);
+        }
+
+        BuildReport.Build(builder);
+        return Path.GetDirectoryName(builder.OutputPath);
+    }
+
+    private static PackageInfo AskInfo(string name)
+    {
+        return new PackageInfo
+        {
+            Name        = AnsiConsole.Prompt(new TextPrompt<string>("Name:").DefaultValue(name)).Trim(),
+            Version     = AnsiConsole.Prompt(new TextPrompt<string>("Version:").DefaultValue("1.0")).Trim(),
+            Author      = AskOptional("Author"),
+            Description = AskOptional("Description"),
+            Website     = AskOptional("Website")
+        };
+    }
+
+    private static string? AskOptional(string title)
+    {
+        string text = AnsiConsole.Prompt(new TextPrompt<string>($"{title} (press Enter to skip):").AllowEmpty()).Trim();
+        return text.Length > 0 ? text : null;
     }
 
     private static string? Export(string sdk)

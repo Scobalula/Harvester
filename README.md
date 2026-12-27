@@ -10,10 +10,11 @@ Open `Harvester.exe` and follow the steps, or use it from a terminal:
 Harvester export xmodel,my_model D:\Packs\my_pack
 Harvester export my_package.zpkg soundalias,my_sounds.csv D:\Packs\my_pack
 Harvester export assets.txt D:\Packs\my_pack
+Harvester build D:\Packs\my_pack
 Harvester list xmodel,my_model
 ```
 
-`export` writes the assets to a new folder. `list` only shows them.
+`export` writes the assets to a new folder. `build` turns that folder into one `.tar.zst` file. `list` only shows the assets.
 
 `assets.txt` has one asset per line:
 
@@ -23,6 +24,24 @@ material,mc/mtl_my_material
 scriptparsetree,scripts/zm/my_script.gsc
 rawfile,ui/uieditor/menus/hud/my_hud.lua
 soundalias,my_sounds.csv
+```
+
+Put these in the pack folder before building to describe it:
+
+- `package.json`
+- `README.md`
+- `LICENSE.txt`
+
+`package.json` only needs a name:
+
+```json
+{
+  "name": "My Pack",
+  "version": "1.0",
+  "author": "Me",
+  "description": "What it contains",
+  "website": "https://example.com"
+}
 ```
 
 Run `Harvester --help` for all options.

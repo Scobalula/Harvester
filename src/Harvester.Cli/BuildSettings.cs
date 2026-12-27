@@ -1,0 +1,17 @@
+using System.ComponentModel;
+using Spectre.Console.Cli;
+
+namespace Harvester.Cli;
+
+/// <summary>
+/// The settings for <see cref="BuildCommand"/>.
+/// </summary>
+public sealed class BuildSettings : CommandSettings
+{
+    /// <summary>
+    /// Gets the pack folder to build.
+    /// </summary>
+    [CommandArgument(0, "<pack>")]
+    [Description("Folder of an exported pack. Files next to its folders describe it, such as package.json, README.md and LICENSE.txt.")]
+    public string Pack { get; init; } = string.Empty;
+}

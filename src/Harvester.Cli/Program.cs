@@ -22,6 +22,10 @@ app.Configure(config =>
         .WithExample("export", "re9_lickers.zpkg", "soundalias,re9_lickers.csv", @"D:\Packs\re9_lickers")
         .WithExample("export", "xmodel,c_licker_re9_1", @"D:\Packs\licker_model");
 
+    config.AddCommand<BuildCommand>("build")
+        .WithDescription("Build an exported pack into one file to share.")
+        .WithExample("build", @"D:\Packs\re9_lickers");
+
     config.AddCommand<ListCommand>("list")
         .WithDescription("List the custom content assets use, without exporting it.")
         .WithExample("list", "xmodel,c_licker_re9_1")
