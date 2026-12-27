@@ -26,6 +26,9 @@ app.Configure(config =>
         .WithDescription("List the custom content assets use, without exporting it.")
         .WithExample("list", "xmodel,c_licker_re9_1")
         .WithExample("list", "ignore,zm_common", "aitype,spawner_zm_re9_lickers", "--verbose");
+
+    config.AddCommand<LicensesCommand>("licenses")
+        .WithDescription("Print the licenses of Harvester and the libraries in it.");
 });
 
 return app.Run(args);

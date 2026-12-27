@@ -37,6 +37,8 @@ Run `Harvester --help` for all options.
 - [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) (Apache 2.0)
 - [SteamKit2](https://github.com/SteamRE/SteamKit) (LGPL 2.1)
 
+Run `Harvester licenses` to read the licenses.
+
 ## AI
 
 Agentic AI was part of the development process. If that is problematic, you are welcome to not use this project.
