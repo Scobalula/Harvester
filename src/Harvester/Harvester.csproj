@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CallOfFile" Version="2026.12.27.1-local.tri16" />
+    <PackageReference Include="CallOfFile" Version="2026.12.27.1" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
     <InternalsVisibleTo Include="Harvester.Catalogue" />
