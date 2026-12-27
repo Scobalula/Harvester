@@ -24,9 +24,9 @@ public sealed class PackExporter
     }
 
     /// <summary>
-    /// Writes the custom definitions to one GDT and copies custom and modified files.
+    /// Writes the custom definitions to one GDT and copies custom and modified files. Missing files are skipped.
     /// </summary>
-    /// <param name="resolution">A resolution without missing assets or files.</param>
+    /// <param name="resolution">The resolved assets and files.</param>
     /// <param name="directory">A new or empty directory outside the SDK. Its name becomes the GDT name.</param>
     /// <returns>The exported and omitted content.</returns>
     public ExportResult Export(Resolution resolution, string directory)
@@ -60,7 +60,7 @@ public sealed class PackExporter
         var files         = new List<string>();
         var modifiedFiles = new List<string>();
         var omittedFiles  = new List<string>();
-        foreach (string path in resolution.Files.Select(file => Path.GetFullPath(file.Path)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string path in resolution.Files.Select(file => Path.GetFullPath(file.Path)).Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var status = _catalogue.Classify(path);
             if (status == StockStatus.Stock)

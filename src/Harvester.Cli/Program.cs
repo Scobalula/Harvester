@@ -113,16 +113,7 @@ try
     }
 
     Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files, {result.MissingOptional.Count} warnings");
-    if (result.Missing.Count > 0 || result.Invalid.Count > 0 || missingFiles > 0)
-    {
-        if (export != null)
-        {
-            Console.Error.WriteLine("Nothing was exported because the resolution is incomplete.");
-        }
-
-        return 2;
-    }
-
+    bool isIncomplete = result.Missing.Count > 0 || result.Invalid.Count > 0 || missingFiles > 0;
     if (export != null)
     {
         var exported = new PackExporter(sdk, catalogue).Export(result, export);
@@ -142,9 +133,13 @@ try
         }
 
         Console.WriteLine($"Exported {exported.Definitions.Count} definitions and {exported.Files.Count} files to {Path.GetFullPath(export)}");
+        if (isIncomplete)
+        {
+            Console.Error.WriteLine($"Warning — the pack is incomplete: {result.Missing.Count} unresolved, {result.Invalid.Count} invalid, {missingFiles} missing files");
+        }
     }
 
-    return 0;
+    return isIncomplete ? 2 : 0;
 }
 catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException)
 {
