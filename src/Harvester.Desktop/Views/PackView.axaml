@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Harvester.Desktop.ViewModels"
+             xmlns:views="using:Harvester.Desktop.Views"
+             x:Class="Harvester.Desktop.Views.PackView"
+             x:DataType="models:PackViewModel">
+  <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+    <Panel>
+      <Grid Margin="16,14" RowDefinitions="Auto,*,Auto" IsVisible="{Binding Exported, Converter={x:Static ObjectConverters.IsNull}}">
+        <Grid ColumnDefinitions="60,*,Auto" RowDefinitions="Auto,8,Auto" Margin="0,0,0,10">
+          <TextBlock Classes="label" Text="Name" />
+          <TextBox Grid.Column="1" Grid.ColumnSpan="2" PlaceholderText="{Binding SuggestedName}" Text="{Binding Name}" />
+          <TextBlock Grid.Row="2" Classes="label" Text="Folder" />
+          <TextBox Grid.Row="2" Grid.Column="1" IsReadOnly="True" Text="{Binding Target, Mode=OneWay}" ToolTip.Tip="{Binding Target}" />
+          <Button Grid.Row="2" Grid.Column="2" Margin="6,0,0,0" Content="Browse..." Click="OnChooseFolder" />
+        </Grid>
+
+        <TabControl Grid.Row="1">
+          <TabItem>
+            <TabItem.Header>
+              <TextBlock Text="{Binding Items.Count, StringFormat='Added ({0:N0})'}" />
+            </TabItem.Header>
+            <Panel>
+              <ListBox ItemsSource="{Binding Items}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="models:ContentItem">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                      <TextBlock VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis"><Run Classes="folder" Text="{Binding Folder}" /><Run Text="{Binding Leaf}" /></TextBlock>
+                      <TextBlock Grid.Column="1" Classes="faint" Margin="8,0,4,0" VerticalAlignment="Center" Text="{Binding Type}" />
+                      <Button Grid.Column="2" Classes="quiet icon" Width="24" Height="24" FontSize="10" Content="&#xE711;" AutomationProperties.Name="Remove" Click="OnRemove" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Classes="faint" Margin="12,8" IsHitTestVisible="False" TextWrapping="Wrap" Text="Tick what to export on the left. What it uses is added for you." IsVisible="{Binding IsEmpty}" />
+            </Panel>
+          </TabItem>
+          <TabItem>
+            <TabItem.Header>
+              <TextBlock Text="{Binding ContentCount, StringFormat='Contents ({0:N0})'}" />
+            </TabItem.Header>
+            <ListBox Classes="report" ItemsSource="{Binding Contents}" ItemTemplate="{StaticResource ReportRowTemplate}" />
+          </TabItem>
+          <TabItem>
+            <TabItem.Header>
+              <TextBlock Classes.warning="{Binding !!IssueCount}" Text="{Binding IssueCount, StringFormat='Issues ({0:N0})'}" />
+            </TabItem.Header>
+            <ListBox Classes="report" ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource ReportRowTemplate}" />
+          </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="10">
+          <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Content="Open pack..." ToolTip.Tip="Build a pack that was exported before" IsEnabled="{Binding !IsExporting}" Click="OnOpenPack" />
+            <TextBlock Grid.Column="1" Classes="label" Margin="10,0" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding Status}" />
+            <Button Grid.Column="2" Classes="primary" MinWidth="90" Content="Export" IsEnabled="{Binding CanExport}" Command="{Binding Export}" />
+          </Grid>
+          <ProgressBar IsIndeterminate="{Binding IsBusy}" />
+        </StackPanel>
+      </Grid>
+
+      <views:ExportedPackView DataContext="{Binding Exported}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </Panel>
+  </Border>
+</UserControl>

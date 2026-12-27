@@ -1,0 +1,19 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Harvester.Desktop.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Theme/Colors.axaml" />
+        <ResourceInclude Source="/Theme/Controls.axaml" />
+        <ResourceInclude Source="/Theme/Templates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <SimpleTheme />
+    <StyleInclude Source="/Theme/Styles.axaml" />
+  </Application.Styles>
+</Application>

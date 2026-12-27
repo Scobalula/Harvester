@@ -1,0 +1,215 @@
+using Harvester.Stock;
+
+namespace Harvester.Desktop.ViewModels;
+
+/// <summary>
+/// Finds the custom content that can be added to a pack.
+/// </summary>
+public sealed class LibraryViewModel : ObservableObject
+{
+    private const string SoundType = "soundalias";
+
+    private static readonly ContentCategory[] AssetCategories =
+    [
+        new ContentCategory("Weapons", "\uE81D", ["weapon"], []),
+        new ContentCategory("Models", "\uF158", ["xmodel"], []),
+        new ContentCategory("Effects", "\uE945", ["fx"], []),
+        new ContentCategory("Characters", "\uE77B", ["aitype", "character", "gibcharacterdef"], []),
+        new ContentCategory("Vehicles", "\uE804", ["vehicle", "vehiclesounddef", "vehiclefxdef"], []),
+        new ContentCategory("Camos", "\uE790", ["weaponcamo"], []),
+        new ContentCategory("Animations", "\uE805", ["xanim"], []),
+        new ContentCategory("Materials", "\uE81E", ["material"], []),
+        new ContentCategory("Images", "\uE8B9", ["image"], [])
+    ];
+
+    private readonly CustomContent _content;
+    private readonly PackViewModel _pack;
+    private IReadOnlyList<ContentItem> _sounds = [];
+
+    /// <summary>
+    /// Gets the categories that have content.
+    /// </summary>
+    public IReadOnlyList<ContentCategory> Categories
+    {
+        get;
+        private set => Set(ref field, value);
+    } = [];
+
+    /// <summary>
+    /// Gets or sets the category to show.
+    /// </summary>
+    public ContentCategory? SelectedCategory
+    {
+        get;
+        set
+        {
+            Set(ref field, value);
+            Filter();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the words names must contain.
+    /// </summary>
+    public string SearchText
+    {
+        get;
+        set
+        {
+            Set(ref field, value);
+            Filter();
+        }
+    } = string.Empty;
+
+    /// <summary>
+    /// Gets the content that matches the category and search.
+    /// </summary>
+    public IReadOnlyList<ContentItem> Items
+    {
+        get;
+        private set => Set(ref field, value);
+    } = [];
+
+    /// <summary>
+    /// Gets sounds named after the pack that are not in it.
+    /// </summary>
+    public ContentItem? SuggestedSound
+    {
+        get;
+        private set => Set(ref field, value);
+    }
+
+    /// <summary>
+    /// Gets whether the SDK is being searched.
+    /// </summary>
+    public bool IsLoading
+    {
+        get;
+        private set => Set(ref field, value);
+    }
+
+    /// <summary>
+    /// Gets what to show when there are no items, or null if there are.
+    /// </summary>
+    public string? Message
+    {
+        get;
+        private set => Set(ref field, value);
+    }
+
+    /// <summary>
+    /// Sets the SDK to search and the pack to add content to.
+    /// </summary>
+    /// <param name="sdk">The SDK installation directory.</param>
+    /// <param name="catalogue">The catalogue of shipped content.</param>
+    /// <param name="pack">The pack being made.</param>
+    public LibraryViewModel(string sdk, StockCatalogue catalogue, PackViewModel pack)
+    {
+        _content = new CustomContent(sdk, catalogue);
+        _pack    = pack;
+        _pack.Items.CollectionChanged += (_, _) => SuggestSound();
+    }
+
+    /// <summary>
+    /// Searches the SDK again.
+    /// </summary>
+    /// <returns>A task that ends when the content is shown.</returns>
+    public async Task Refresh()
+    {
+        if (IsLoading)
+        {
+            return;
+        }
+
+        string? category = SelectedCategory?.Name;
+        var added        = _pack.Items.ToDictionary(item => item.Line, StringComparer.OrdinalIgnoreCase);
+        IsLoading        = true;
+        Message          = null;
+        try
+        {
+            Categories = await Task.Run(() => FindCategories(added));
+        }
+        catch (Exception error)
+        {
+            Message = error.Message;
+            return;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        _sounds          = Categories.FirstOrDefault(found => found.Types.Contains(SoundType))?.Items ?? [];
+        SelectedCategory = Categories.FirstOrDefault(found => found.Name == category, Categories[0]);
+        SuggestSound();
+        _pack.Refresh();
+    }
+
+    /// <summary>
+    /// Adds an item to the pack, or removes it if it was added.
+    /// </summary>
+    /// <param name="item">The item to add or remove.</param>
+    public void Toggle(ContentItem item)
+    {
+        _pack.Toggle(item);
+    }
+
+    /// <summary>
+    /// Adds the lines of a zone file to the pack.
+    /// </summary>
+    /// <param name="text">The lines, which may have comments.</param>
+    public void AddLines(string text)
+    {
+        var known = Categories.Count > 0 ? Categories[0].Items.ToDictionary(item => item.Line, StringComparer.OrdinalIgnoreCase) : [];
+        foreach (string line in text.Split('\n').Select(line => line.Split("//")[0].Trim()).Where(line => line.Length > 0))
+        {
+            var item = known.GetValueOrDefault(line) ?? CreateItem(line);
+            if (!_pack.Items.Any(added => added.Line.Equals(line, StringComparison.OrdinalIgnoreCase)))
+            {
+                _pack.Toggle(item);
+            }
+        }
+    }
+
+    private static ContentItem CreateItem(string line)
+    {
+        int comma = line.IndexOf(',');
+        return comma < 0 ? new ContentItem(line, string.Empty, line) : new ContentItem(line, line[..comma], line[(comma + 1)..]);
+    }
+
+    private List<ContentCategory> FindCategories(Dictionary<string, ContentItem> added)
+    {
+        var packages = _content.FindPackages().Select(path => new ContentItem(path, "package", path)).ToList();
+        var assets   = _content.Search(string.Empty).Select(asset => new ContentItem($"{asset}", asset.Type, asset.Name)).ToList();
+        var sounds   = _content.FindSoundAliases().Select(path => new ContentItem($"{SoundType},{path}", SoundType, path)).ToList();
+        var items    = packages.Concat(assets).Concat(sounds).Select(item => added.GetValueOrDefault(item.Line, item)).ToList();
+        var types    = items.ToLookup(item => item.Type);
+
+        var categories = new List<ContentCategory> { new("Packages", "\uE7B8", ["package"], []) };
+        categories.AddRange(AssetCategories);
+        categories.Add(new ContentCategory("Sounds", "\uE767", [SoundType], []));
+
+        var other = types.Select(group => group.Key).Except(categories.SelectMany(category => category.Types)).ToList();
+        categories.Add(new ContentCategory("Other", "\uE712", other, []));
+
+        var found = categories.Select(category => category with { Items = category.Types.SelectMany(type => types[type]).ToList() }).Where(category => category.Items.Count > 0);
+        return [new ContentCategory("Everything", "\uE8A9", [], items), .. found];
+    }
+
+    private void Filter()
+    {
+        if (SelectedCategory == null)
+        {
+            return;
+        }
+
+        string[] words = SearchText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        Items   = SelectedCategory.Items.Where(item => words.All(word => item.Name.Contains(word, StringComparison.OrdinalIgnoreCase))).ToList();
+        Message = Items.Count > 0 ? null : "Nothing custom has that in its name.\nIf you just added it, save it in APE and refresh.";
+    }
+
+    private void SuggestSound()
+    {
+        SuggestedSound = _sounds.FirstOrDefault(sound => !sound.IsInPack && Path.GetFileNameWithoutExtension(sound.Name).Equals(_pack.SuggestedName, StringComparison.OrdinalIgnoreCase));
+    }
+}

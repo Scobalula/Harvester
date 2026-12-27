@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:Harvester.Desktop.ViewModels"
+        xmlns:views="using:Harvester.Desktop.Views"
+        x:Class="Harvester.Desktop.Views.MainWindow"
+        x:DataType="models:MainViewModel"
+        Title="Harvester"
+        Icon="/Harvester.ico"
+        Width="1180"
+        Height="760"
+        MinWidth="1080"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="40"
+        Background="{StaticResource SurfaceBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI"
+        FontSize="13">
+  <Grid RowDefinitions="40,*">
+    <Border Background="{StaticResource FrameBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" WindowDecorationProperties.ElementRole="TitleBar">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+        <Image Source="/Harvester.ico" Width="20" Height="20" Margin="14,0,8,0" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <TextBlock Grid.Column="1" Text="Harvester" VerticalAlignment="Center" />
+        <Button Grid.Column="2"
+                Classes="quiet"
+                Height="28"
+                Margin="8,0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}"
+                WindowDecorationProperties.ElementRole="User"
+                ToolTip.Tip="Change the Black Ops III folder"
+                Click="OnChooseSdk">
+          <TextBlock Text="{Binding Sdk}" TextTrimming="PathSegmentEllipsis" />
+        </Button>
+        <Button Grid.Column="3" Classes="caption" Content="&#xE921;" AutomationProperties.Name="Minimize" WindowDecorationProperties.ElementRole="MinimizeButton" Click="OnMinimize" />
+        <Button Grid.Column="4" Classes="caption maximize" AutomationProperties.Name="Maximize" WindowDecorationProperties.ElementRole="MaximizeButton" Click="OnMaximize" />
+        <Button Grid.Column="5" Classes="caption close" Content="&#xE8BB;" AutomationProperties.Name="Close" WindowDecorationProperties.ElementRole="CloseButton" Click="OnClose" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,430" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <views:LibraryView Classes="library" DataContext="{Binding Library}" IsEnabled="{Binding $parent[Window].((models:MainViewModel)DataContext).Pack.IsEditable, FallbackValue=False}" />
+      <views:PackView Grid.Column="1" DataContext="{Binding Pack}" />
+      <GridSplitter Grid.Column="1" />
+    </Grid>
+
+    <StackPanel Grid.Row="1" Width="420" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNull}}">
+      <TextBlock Classes="title" Text="Black Ops III was not found" />
+      <TextBlock TextWrapping="Wrap" Text="Choose the folder that has the Mod Tools in it. If you just installed them, open the launcher once first." />
+      <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Button HorizontalAlignment="Left" Content="Choose folder..." Click="OnChooseSdk" />
+    </StackPanel>
+  </Grid>
+</Window>

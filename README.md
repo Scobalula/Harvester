@@ -4,7 +4,7 @@ Exports custom assets from the Black Ops III Mod Tools.
 
 ## Usage
 
-Open `Harvester.exe` and follow the steps, or use it from a terminal:
+Open `Harvester.exe`, tick what you want to export and press Export. It also works from a terminal:
 
 ```
 Harvester export xmodel,my_model D:\Packs\my_pack
@@ -48,10 +48,16 @@ Run `Harvester --help` for all options.
 
 ## Libraries
 
+- [ANGLE](https://github.com/google/angle) (BSD)
+- [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT)
 - [CallOfFile](https://github.com/Scobalula/CallOfFile) (MIT)
 - [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), for the icon and banner (MIT)
+- [HarfBuzz](https://github.com/harfbuzz/harfbuzz) (MIT)
 - [K4os.Compression.LZ4](https://github.com/MiloszKrajewski/K4os.Compression.LZ4) (MIT)
+- [MicroCom](https://github.com/kekekeks/MicroCom) (MIT)
 - [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (MIT)
+- [Skia](https://skia.org) (BSD)
+- [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT)
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) (MIT)
 - [SQLite](https://sqlite.org) (public domain)
 - [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) (Apache 2.0)

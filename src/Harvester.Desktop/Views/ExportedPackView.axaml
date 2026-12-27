@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Harvester.Desktop.ViewModels"
+             x:Class="Harvester.Desktop.Views.ExportedPackView"
+             x:DataType="models:ExportedPackViewModel">
+  <Grid Margin="16,14" RowDefinitions="Auto,*,Auto">
+    <StackPanel Spacing="8" Margin="0,0,0,12">
+      <TextBlock Classes="title" Text="{Binding Title}" />
+      <TextBlock Text="{Binding Summary, StringFormat='Exported {0}.'}" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBox IsReadOnly="True" Text="{Binding Directory, Mode=OneWay}" />
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <Button Content="Open folder" Click="OnOpenFolder" />
+        <Button Content="Back" Click="OnBack" />
+        <Button Content="New pack" Click="OnNewPack" />
+      </StackPanel>
+    </StackPanel>
+
+    <ListBox Grid.Row="1" Classes="report" ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource ReportRowTemplate}" IsVisible="{Binding !!Issues.Count}" />
+
+    <StackPanel Grid.Row="2" Margin="0,14,0,0" Spacing="8">
+      <TextBlock Classes="title" Text="Build one file to share" />
+      <TextBlock TextWrapping="Wrap" Text="To include a readme or license, put README.md or LICENSE.txt in the pack folder first." />
+      <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
+        <TextBlock Grid.Row="0" Classes="label" Text="Name" />
+        <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.Name="Name" Text="{Binding Name}" />
+        <TextBlock Grid.Row="1" Classes="label" Text="Version" />
+        <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="Version" Text="{Binding Version}" />
+        <TextBlock Grid.Row="2" Classes="label" Text="Author" />
+        <TextBox Grid.Row="2" Grid.Column="1" AutomationProperties.Name="Author" Text="{Binding Author}" />
+        <TextBlock Grid.Row="3" Classes="label" Text="Description" />
+        <TextBox Grid.Row="3" Grid.Column="1" AutomationProperties.Name="Description" Text="{Binding Description}" />
+        <TextBlock Grid.Row="4" Classes="label" Text="Website" />
+        <TextBox Grid.Row="4" Grid.Column="1" AutomationProperties.Name="Website" Text="{Binding Website}" />
+      </Grid>
+      <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="label" Margin="0,0,10,0" TextTrimming="CharacterEllipsis" Text="{Binding Status}" />
+        <Button Grid.Column="1" Classes="primary" MinWidth="90" Content="Build" IsEnabled="{Binding CanBuild}" Command="{Binding Build}" />
+      </Grid>
+      <ProgressBar IsIndeterminate="{Binding IsBuilding}" />
+    </StackPanel>
+  </Grid>
+</UserControl>

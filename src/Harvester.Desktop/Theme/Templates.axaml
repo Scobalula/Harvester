@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:models="using:Harvester.Desktop.ViewModels">
+  <DataTemplate x:Key="ReportRowTemplate" x:DataType="models:ReportRow">
+    <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{Binding Text}">
+      <TextBlock Classes="row" Classes.sectionTitle="{Binding IsHeading}" Classes.sectionError="{Binding IsError}" Text="{Binding Text}" />
+      <TextBlock Grid.Column="1" Classes="row faint" Text="{Binding Detail}" IsVisible="{Binding IsHeading}" />
+      <TextBlock Classes="row faint" Margin="0,18,0,0" Text="{Binding Detail}" IsVisible="{Binding HasDetailLine}" />
+    </Grid>
+  </DataTemplate>
+</ResourceDictionary>

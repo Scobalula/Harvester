@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="FrameBrush" Color="#0D1011" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#15191B" />
+  <SolidColorBrush x:Key="PanelBrush" Color="#1C2225" />
+  <SolidColorBrush x:Key="InputBrush" Color="#0D1011" />
+  <SolidColorBrush x:Key="LineBrush" Color="#2B3337" />
+  <SolidColorBrush x:Key="ControlBrush" Color="#293236" />
+  <SolidColorBrush x:Key="ControlHoverBrush" Color="#354146" />
+  <SolidColorBrush x:Key="ControlBorderBrush" Color="#3F4C52" />
+  <SolidColorBrush x:Key="HoverBrush" Color="#12FFFFFF" />
+  <SolidColorBrush x:Key="PressedBrush" Color="#22FFFFFF" />
+  <SolidColorBrush x:Key="TextBrush" Color="#F2F5F3" />
+  <SolidColorBrush x:Key="MutedTextBrush" Color="#B3BFBA" />
+  <SolidColorBrush x:Key="FaintTextBrush" Color="#8E9B96" />
+  <SolidColorBrush x:Key="AccentBrush" Color="#1F8A4A" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#259C55" />
+  <SolidColorBrush x:Key="HighlightBrush" Color="#3CCB7C" />
+  <SolidColorBrush x:Key="FocusBrush" Color="#5F7078" />
+  <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="ThumbBrush" Color="#445157" />
+  <SolidColorBrush x:Key="ThumbHoverBrush" Color="#5B6B72" />
+  <SolidColorBrush x:Key="WarningBrush" Color="#F0B64A" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="#FF7F74" />
+  <SolidColorBrush x:Key="CloseBrush" Color="#C42B1C" />
+
+  <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+</ResourceDictionary>

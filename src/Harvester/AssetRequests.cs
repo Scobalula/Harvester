@@ -1,13 +1,28 @@
-namespace Harvester.Cli;
+namespace Harvester;
 
-internal sealed class AssetRequests(string sdk, string project)
+/// <summary>
+/// Turns assets, packages and asset lists given by a user into zone lines.
+/// </summary>
+/// <param name="sdk">The SDK installation directory.</param>
+/// <param name="project">The mod or usermap directory.</param>
+public sealed class AssetRequests(string sdk, string project)
 {
     private const string PackageExtension = ".zpkg";
     private const string ListExtension    = ".txt";
-    public const string PackageClass      = "zm_mod_level";
 
     private readonly string[] _folders = [Path.Combine(project, "zone_source"), Path.Combine(sdk, "share", "zone_source")];
 
+    /// <summary>
+    /// The zone class packages are linked with.
+    /// </summary>
+    public const string PackageClass = "zm_mod_level";
+
+    /// <summary>
+    /// Reads the assets to export.
+    /// </summary>
+    /// <param name="assets">Assets as type,name, .zpkg packages or .txt lists of assets.</param>
+    /// <param name="zoneClass">The zone class that supplies the ignore lists, or null to only use one for packages and lists.</param>
+    /// <returns>The zone lines to resolve.</returns>
     public IReadOnlyList<string> Read(IEnumerable<string> assets, string? zoneClass)
     {
         var requests = new List<string>();
@@ -40,6 +55,11 @@ internal sealed class AssetRequests(string sdk, string project)
         return requests;
     }
 
+    /// <summary>
+    /// Checks if text is the path of an asset list.
+    /// </summary>
+    /// <param name="asset">The text given by the user.</param>
+    /// <returns>Whether it is a .txt file.</returns>
     public static bool IsList(string asset)
     {
         return !asset.Contains(',') && asset.EndsWith(ListExtension, StringComparison.OrdinalIgnoreCase);

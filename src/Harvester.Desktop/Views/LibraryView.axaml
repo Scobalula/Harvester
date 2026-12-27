@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:Harvester.Desktop.ViewModels"
+             x:Class="Harvester.Desktop.Views.LibraryView"
+             x:DataType="models:LibraryViewModel">
+  <Grid ColumnDefinitions="200,*">
+    <Border Background="{StaticResource FrameBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+      <ListBox Classes="sidebar" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="models:ContentCategory">
+            <Grid ColumnDefinitions="26,*,Auto">
+              <TextBlock Classes="icon" Text="{Binding Icon}" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" />
+              <TextBlock Grid.Column="2" Classes="faint" Text="{Binding Items.Count, StringFormat={}{0:N0}}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <Grid Grid.Column="1" Margin="16,14,16,12" RowDefinitions="Auto,Auto,*,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+        <TextBox Name="SearchBox" PlaceholderText="Search" Text="{Binding SearchText}" />
+        <Button Name="LinesButton" Grid.Column="1" Margin="8,0,0,0" Content="Paste lines...">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight" Opened="OnLinesOpened">
+              <StackPanel Width="360" Spacing="8">
+                <TextBlock Text="Lines from a zone file:" />
+                <TextBox Name="LinesBox" Height="160" AcceptsReturn="True" ScrollViewer.VerticalScrollBarVisibility="Auto" PlaceholderText="xmodel,my_model&#10;material,mc/mtl_my_material" />
+                <Button Width="75" HorizontalAlignment="Right" Content="Add" Click="OnAddLines" />
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+        <Button Grid.Column="2" Margin="8,0,0,0" Content="Refresh" Command="{Binding Refresh}" />
+      </Grid>
+
+      <Border Grid.Row="1" Height="30" Padding="12,0,25,0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,1,1,0" CornerRadius="4,4,0,0">
+        <Grid ColumnDefinitions="28,*,110">
+          <TextBlock Grid.Column="1" Classes="label" Text="Name" />
+          <TextBlock Grid.Column="2" Classes="label" Text="Type" />
+        </Grid>
+      </Border>
+
+      <ListBox Name="ItemList" Grid.Row="2" CornerRadius="0,0,4,4" ScrollViewer.VerticalScrollBarVisibility="Visible" ItemsSource="{Binding Items}" Tapped="OnItemTapped">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="models:ContentItem">
+            <Grid ColumnDefinitions="28,*,110">
+              <CheckBox IsChecked="{Binding IsInPack, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Center" Focusable="False" IsHitTestVisible="False" />
+              <TextBlock Grid.Column="1" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"><Run Classes="folder" Text="{Binding Folder}" /><Run Text="{Binding Leaf}" /></TextBlock>
+              <TextBlock Grid.Column="2" Classes="faint" Text="{Binding Type}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <TextBlock Grid.Row="2" Margin="40,10,40,0" TextWrapping="Wrap" IsHitTestVisible="False" Text="{Binding Message}" />
+      <TextBlock Grid.Row="2" Margin="40,10,40,0" IsHitTestVisible="False" Text="Looking for custom content..." IsVisible="{Binding IsLoading}" />
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,12,0,0" IsVisible="{Binding SuggestedSound, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SuggestedSound.Name, StringFormat='{}{0} has sounds for this pack.'}" />
+        <Button Grid.Column="1" Margin="8,0,0,0" Content="Add sounds" Click="OnAddSounds" />
+      </Grid>
+
+      <TextBlock Grid.Row="4" Classes="faint" Margin="0,10,0,0" Text="{Binding Items.Count, StringFormat='Items: {0:N0}'}" />
+    </Grid>
+
+    <GridSplitter Grid.Column="1" />
+  </Grid>
+</UserControl>
