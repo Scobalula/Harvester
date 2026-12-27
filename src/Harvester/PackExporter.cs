@@ -97,7 +97,9 @@ public sealed class PackExporter
 
         if (definitions.Count > 0)
         {
-            WriteGdt(definitions, Path.Combine(target, "source_data", Path.GetFileName(target) + ".gdt"));
+            string gdt = Path.Combine(target, "source_data", Path.GetFileName(target) + ".gdt");
+            WriteGdt(definitions, gdt);
+            File.SetLastWriteTimeUtc(gdt, definitions.Max(definition => File.GetLastWriteTimeUtc(definition.Entry.SourcePath)));
         }
 
         return new ExportResult(definitions, files, modifiedFiles, omittedDefinitions, omittedFiles);
