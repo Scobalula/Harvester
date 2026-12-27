@@ -1,0 +1,56 @@
+namespace Harvester.Cli;
+
+internal sealed class AssetRequests(string sdk, string project)
+{
+    private const string PackageExtension = ".zpkg";
+    private const string PackageClass     = "zm_mod_level";
+
+    private readonly string[] _folders = [Path.Combine(project, "zone_source"), Path.Combine(sdk, "share", "zone_source")];
+
+    public IReadOnlyList<string> Read(IEnumerable<string> assets, string? zoneClass)
+    {
+        var requests = new List<string>();
+        foreach (string asset in assets)
+        {
+            requests.Add(asset.EndsWith(PackageExtension, StringComparison.OrdinalIgnoreCase) ? $"include,{FindPackage(asset)}" : asset);
+        }
+
+        if (zoneClass == null && requests.Any(request => request.StartsWith("include,", StringComparison.OrdinalIgnoreCase)))
+        {
+            zoneClass = PackageClass;
+        }
+
+        if (zoneClass != null)
+        {
+            requests.Insert(0, $">class,{zoneClass}");
+        }
+
+        return requests;
+    }
+
+    private string FindPackage(string name)
+    {
+        if (_folders.Any(folder => File.Exists(Path.GetFullPath(name, folder))))
+        {
+            return Path.ChangeExtension(name, null);
+        }
+
+        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string folder in _folders.Where(Directory.Exists))
+        {
+            matches.UnionWith(Directory.EnumerateFiles(folder, "*" + PackageExtension, SearchOption.AllDirectories).Select(path => Path.GetRelativePath(folder, path)).Where(path => Path.GetFileName(path).Equals(name, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (matches.Count == 0)
+        {
+            throw new FileNotFoundException($"Cannot find the package '{name}' in zone_source.");
+        }
+
+        if (matches.Count > 1)
+        {
+            throw new FormatException($"There is more than one '{name}'. Use one of: {string.Join(", ", matches)}");
+        }
+
+        return Path.ChangeExtension(matches.First(), null);
+    }
+}

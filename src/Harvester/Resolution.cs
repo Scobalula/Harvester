@@ -22,4 +22,9 @@ public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyL
     /// Assets whose source files could not be read, with the reason.
     /// </summary>
     public IReadOnlyDictionary<Asset, string> Invalid { get; init; } = new Dictionary<Asset, string>();
+
+    /// <summary>
+    /// Custom shaders without source, which the SDK does not ship compiled.
+    /// </summary>
+    public IReadOnlyList<MissingShader> MissingShaders { get; init; } = [];
 }

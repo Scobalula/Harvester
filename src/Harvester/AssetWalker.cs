@@ -17,6 +17,7 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
 
     private readonly List<SourceFile> _files             = [];
     private readonly List<SourceFile> _missingFiles      = [];
+    private readonly List<MissingShader> _missingShaders = [];
     private readonly List<AssetReference> _references    = [];
     private readonly List<FileReference> _fileReferences = [];
     private readonly Dictionary<long, GdtEntry> _entries = [];
@@ -65,7 +66,8 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
         return new Resolution(ReadSources(), _references, _files, _ignored, _missing, optional)
         {
             FileReferences = _fileReferences.Distinct().ToArray(),
-            Invalid        = _invalid
+            Invalid        = _invalid,
+            MissingShaders = _missingShaders
         };
     }
 
@@ -167,6 +169,7 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
             var contents = definitionTypes.Find(item.Gdf).Read(owner, item);
             _files.AddRange(contents.Files);
             _missingFiles.AddRange(contents.MissingFiles);
+            _missingShaders.AddRange(contents.MissingShaders);
             if (contents.Package != null)
             {
                 lists.Include(owner, contents.Package);

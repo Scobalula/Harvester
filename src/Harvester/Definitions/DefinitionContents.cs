@@ -6,6 +6,7 @@ internal sealed class DefinitionContents
 {
     public List<SourceFile> Files { get; } = [];
     public List<SourceFile> MissingFiles { get; } = [];
+    public List<MissingShader> MissingShaders { get; } = [];
     public List<FileReference> FileReferences { get; } = [];
     public List<AssetReference> References { get; } = [];
     public string? Package { get; set; }

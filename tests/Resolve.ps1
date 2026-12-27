@@ -7,12 +7,12 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Build failed.'
 }
 
-$cli = Join-Path $project 'bin\Release\net11.0\Harvester.Cli.exe'
+$cli = Join-Path $project 'bin\Release\net11.0\harvester.exe'
 
 function Test-Resolution {
     param([string[]]$Requests, [string[]]$Expected)
 
-    $result = & $cli $Sdk @Requests
+    $result = & $cli list @Requests --sdk $Sdk --verbose
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to resolve $Requests"
     }
@@ -29,7 +29,7 @@ Test-Resolution -Requests 'xmodel,SKYBOX_DEFAULT_DAY', 'xmodel,skybox_default_da
     '  colorMap -> image,skybox_default_day_ft'
     'Source xmodel,skybox_default_day *\t6_skybox.xmodel_bin'
     'Source image,skybox_default_day_ft *\skybox_default_day_ll.exr'
-    '3 definitions, 6 files, 0 ignored, 0 unresolved, 0 missing files, 0 warnings'
+    '3 definitions, 6 files, 0 ignored, including stock content'
 )
 
 Test-Resolution -Requests 'material,mc/mtl_p7_shelf_metal_warehouse_support_yellow' -Expected @(
@@ -44,7 +44,7 @@ Test-Resolution -Requests 'ignore,core_common', 'ignore,zm_common', 'zbarrier,zm
 )
 
 Test-Resolution -Requests 'ignore_type,image|fx', 'image,unknown', 'fx,missing' -Expected @(
-    '0 definitions, 0 files, 2 ignored, 0 unresolved, 0 missing files, 0 warnings'
+    '0 definitions, 0 files, 2 ignored, including stock content'
 )
 
 Test-Resolution -Requests 'maptable,maptable_core_base' -Expected @(

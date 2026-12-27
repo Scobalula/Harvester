@@ -1,148 +1,43 @@
-using Harvester;
-using Harvester.Stock;
+using Harvester.Cli;
+using Spectre.Console;
+using Spectre.Console.Cli;
 
-if (args.Length < 2 || args.Contains("--help"))
+var app = new CommandApp();
+app.Configure(config =>
 {
-    Console.WriteLine("Usage: Harvester.Cli <sdk> [--project <path>] [--language <language>] [--class <name>] [--export <path>] [ignore,zone] type,name ...");
-    return args.Contains("--help") ? 0 : 1;
-}
+    config.SetApplicationName("harvester");
+    config.UseStrictParsing();
+    config.SetExceptionHandler((error, _) => WriteError(error));
 
-try
+    config.AddCommand<ExportCommand>("export")
+        .WithDescription("Export custom assets and everything they use as a pack.")
+        .WithExample("export", "re9_lickers.zpkg", "soundalias,re9_lickers.csv", @"D:\Packs\re9_lickers")
+        .WithExample("export", "xmodel,c_licker_re9_1", @"D:\Packs\licker_model");
+
+    config.AddCommand<ListCommand>("list")
+        .WithDescription("List the custom content assets use, without exporting it.")
+        .WithExample("list", "xmodel,c_licker_re9_1")
+        .WithExample("list", "ignore,zm_common", "aitype,spawner_zm_re9_lickers", "--verbose");
+});
+
+return app.Run(args);
+
+static int WriteError(Exception error)
 {
-    string sdk  = args[0];
-    var options = new Dictionary<string, string?>
+    var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
+    if (error is CommandAppException { Pretty: { } message })
     {
-        ["--project"]  = sdk,
-        ["--language"] = "all",
-        ["--class"]    = null,
-        ["--export"]   = null
-    };
-
-    var catalogue = new StockCatalogue(sdk);
-    var requests  = new List<string>();
-
-    for (int i = 1; i < args.Length; i++)
+        console.Write(message);
+    }
+    else if (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException or CommandAppException)
     {
-        if (options.ContainsKey(args[i]) && i + 1 < args.Length)
-        {
-            options[args[i]] = args[++i];
-        }
-        else
-        {
-            requests.Add(args[i]);
-        }
+        console.Markup("[red]Error:[/] ");
+        Console.Error.WriteLine(error.Message);
+    }
+    else
+    {
+        console.WriteException(error);
     }
 
-    string project    = options["--project"]!;
-    string language   = options["--language"]!;
-    string? zoneClass = options["--class"];
-    string? export    = options["--export"];
-
-    if (requests.Count == 0)
-    {
-        throw new FormatException("Specify at least one asset.");
-    }
-
-    if (zoneClass == null && requests.Any(request => request.StartsWith("include,", StringComparison.OrdinalIgnoreCase)))
-    {
-        zoneClass = "zm_mod_level";
-    }
-
-    if (zoneClass != null)
-    {
-        requests.Insert(0, $">class,{zoneClass}");
-    }
-
-    var resolver = new AssetResolver(sdk, project, language);
-    var result = resolver.Resolve(requests);
-    var references = result.References.ToLookup(reference => reference.EntryId);
-    foreach (var source in result.Definitions)
-    {
-        var entry = source.Entry;
-        Console.WriteLine($"{entry.Gdf},{entry.Name}  {entry.SourcePath}:{source.StartLine}-{entry.EndLine}  [{catalogue.Classify(source)}]");
-        if (source.ParentName != null)
-        {
-            Console.WriteLine($"  parent -> {source.ParentName}");
-        }
-
-        foreach (var reference in references[entry.Id])
-        {
-            string label = reference.IsSourceOnly ? " (source only)" : string.Empty;
-            Console.WriteLine($"  {reference.Field} -> {reference.Target}{label}");
-        }
-    }
-
-    foreach (var ignored in result.Ignored)
-    {
-        Console.WriteLine($"Ignored {ignored}");
-    }
-
-    foreach (var asset in result.MissingOptional)
-    {
-        Console.Error.WriteLine($"Warning — missing optional dependency {asset}");
-    }
-
-    foreach (var missing in result.Missing)
-    {
-        Console.Error.WriteLine($"Unresolved {missing}");
-    }
-
-    foreach (var invalid in result.Invalid)
-    {
-        Console.Error.WriteLine($"Invalid {invalid.Key}  {invalid.Value}");
-    }
-
-    int missingFiles = 0;
-    var fileReferences = result.FileReferences.ToLookup(reference => (reference.Owner, reference.Source));
-    foreach (var file in result.Files)
-    {
-        string label = file.RequiresParsing ? "Pending parse" : "Source";
-        if (!File.Exists(file.Path))
-        {
-            missingFiles++;
-            Console.Error.WriteLine($"Missing file {file.Owner}  {file.Path}");
-        }
-        else
-        {
-            Console.WriteLine($"{label} {file.Owner}  [{catalogue.Classify(file.Path)}] {file.Path}");
-            foreach (var reference in fileReferences[(file.Owner, file.Path)])
-            {
-                Console.WriteLine($"  {reference.Field} -> {reference.Target}");
-            }
-        }
-    }
-
-    Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files, {result.MissingOptional.Count} warnings");
-    bool isIncomplete = result.Missing.Count > 0 || result.Invalid.Count > 0 || missingFiles > 0;
-    if (export != null)
-    {
-        var exported = new PackExporter(sdk, catalogue).Export(result, export);
-        foreach (string path in exported.ModifiedFiles)
-        {
-            Console.Error.WriteLine($"Warning — replaces stock file {path}");
-        }
-
-        foreach (var source in exported.OmittedDefinitions)
-        {
-            Console.Error.WriteLine($"Warning — left out {catalogue.Classify(source)} stock entry {source.Entry.Gdf},{source.Entry.Name}  {source.Entry.SourcePath}:{source.StartLine}");
-        }
-
-        foreach (string path in exported.OmittedFiles)
-        {
-            Console.Error.WriteLine($"Warning — left out file without a stock comparison {path}");
-        }
-
-        Console.WriteLine($"Exported {exported.Definitions.Count} definitions and {exported.Files.Count} files to {Path.GetFullPath(export)}");
-        if (isIncomplete)
-        {
-            Console.Error.WriteLine($"Warning — the pack is incomplete: {result.Missing.Count} unresolved, {result.Invalid.Count} invalid, {missingFiles} missing files");
-        }
-    }
-
-    return isIncomplete ? 2 : 0;
-}
-catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException)
-{
-    Console.Error.WriteLine(error.Message);
     return 1;
 }
