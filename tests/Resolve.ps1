@@ -7,7 +7,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Build failed.'
 }
 
-$cli = Join-Path $project 'bin\Release\net11.0\harvester.exe'
+$cli = Join-Path $project 'bin\Release\net11.0\Harvester.exe'
 
 function Test-Resolution {
     param([string[]]$Requests, [string[]]$Expected)

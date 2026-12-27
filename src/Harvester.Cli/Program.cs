@@ -5,7 +5,7 @@ using Spectre.Console.Cli;
 var app = new CommandApp();
 app.Configure(config =>
 {
-    config.SetApplicationName("harvester");
+    config.SetApplicationName("Harvester");
     config.UseStrictParsing();
     config.SetExceptionHandler((error, _) => WriteError(error));
 
