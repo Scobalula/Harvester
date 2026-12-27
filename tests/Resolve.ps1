@@ -29,7 +29,7 @@ Test-Resolution -Requests 'xmodel,SKYBOX_DEFAULT_DAY', 'xmodel,skybox_default_da
     '  colorMap -> image,skybox_default_day_ft'
     'Source xmodel,skybox_default_day *\t6_skybox.xmodel_bin'
     'Source image,skybox_default_day_ft *\skybox_default_day_ll.exr'
-    '3 definitions, 6 files, 0 ignored, including stock content'
+    '3 definitions, 10 files, 0 ignored, including stock content'
 )
 
 Test-Resolution -Requests 'material,mc/mtl_p7_shelf_metal_warehouse_support_yellow' -Expected @(

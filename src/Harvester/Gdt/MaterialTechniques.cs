@@ -1,7 +1,10 @@
 namespace Harvester.Gdt;
 
-internal sealed class MaterialTechniques(string sdk, string project)
+internal sealed class MaterialTechniques(string sdk, string project, string variant)
 {
+    public const string Linker = "stable";
+    public const string Tools  = "stable_toolsgfx";
+
     private readonly Dictionary<string, MaterialTechnique> _techniques = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string>? _paths;
     private HashSet<string>? _shippedShaders;
@@ -12,7 +15,7 @@ internal sealed class MaterialTechniques(string sdk, string project)
         {
             _paths          ??= IndexDefinitions();
             _shippedShaders ??= ReadShippedShaders();
-            technique = new MaterialTechniqueReader(sdk, project, _paths, _shippedShaders).Read(materialType);
+            technique = new MaterialTechniqueReader(sdk, project, variant, _paths, _shippedShaders).Read(materialType);
             _techniques.Add(materialType, technique);
         }
 
@@ -22,7 +25,7 @@ internal sealed class MaterialTechniques(string sdk, string project)
     private Dictionary<string, string> IndexDefinitions()
     {
         var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string directory = Path.Combine(sdk, "share", "raw", "techsetdefs_stable");
+        string directory = Path.Combine(sdk, "share", "raw", "techsetdefs_" + variant);
         if (Directory.Exists(directory))
         {
             foreach (string path in Directory.EnumerateFiles(directory, "*" + MaterialTechniqueReader.Extension, SearchOption.AllDirectories))

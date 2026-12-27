@@ -4,8 +4,9 @@ namespace Harvester.Definitions;
 
 internal sealed class MaterialDefinition(FieldTargets targets, SourcePaths paths) : Definition(targets)
 {
-    private readonly MaterialTechniques _techniques = new(paths.Sdk, paths.Project);
-    private readonly HashSet<Asset> _techsets       = [];
+    private readonly MaterialTechniques _techniques      = new(paths.Sdk, paths.Project, MaterialTechniques.Linker);
+    private readonly MaterialTechniques _toolsTechniques = new(paths.Sdk, paths.Project, MaterialTechniques.Tools);
+    private readonly HashSet<Asset> _techsets            = [];
 
     public override DefinitionContents Read(Asset owner, GdtEntry entry)
     {
@@ -24,7 +25,7 @@ internal sealed class MaterialDefinition(FieldTargets targets, SourcePaths paths
             var techset = new Asset("techset", materialType);
             if (_techsets.Add(techset))
             {
-                contents.Files.AddRange(technique.Files.Select(path => new SourceFile(techset, path, false)));
+                contents.Files.AddRange(technique.Files.Concat(_toolsTechniques.Find(materialType).Files).Select(path => new SourceFile(techset, path, false)));
                 contents.MissingShaders.AddRange(technique.MissingShaders.Select(shader => new MissingShader(shader, materialType)));
             }
         }

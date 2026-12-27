@@ -1,6 +1,6 @@
 namespace Harvester.Gdt;
 
-internal sealed class MaterialTechniqueReader(string sdk, string project, Dictionary<string, string> paths, HashSet<string> shippedShaders)
+internal sealed class MaterialTechniqueReader(string sdk, string project, string variant, Dictionary<string, string> paths, HashSet<string> shippedShaders)
 {
     public const string Extension = ".techsetdef";
 
@@ -122,8 +122,8 @@ internal sealed class MaterialTechniqueReader(string sdk, string project, Dictio
     {
         var folders = new List<string>
         {
-            Path.Combine(project, "shaders_stable"),
-            Path.Combine(sdk, "share", "raw", "shaders_stable")
+            Path.Combine(project, "shaders_" + variant),
+            Path.Combine(sdk, "share", "raw", "shaders_" + variant)
         };
         if (directory != null)
         {
