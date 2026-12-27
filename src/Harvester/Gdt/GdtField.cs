@@ -69,19 +69,6 @@ internal static class GdtField
         }
     }
 
-    public static int ReadIntegerPrefix(string value)
-    {
-        var text = value.AsSpan().TrimStart();
-        int start = text.Length > 0 && text[0] is '+' or '-' ? 1 : 0;
-        int number = 0;
-        for (int i = start; i < text.Length && char.IsAsciiDigit(text[i]); i++)
-        {
-            number = unchecked(number * 10 + (text[i] - '0'));
-        }
-
-        return start == 1 && text[0] == '-' ? unchecked(-number) : number;
-    }
-
     private static bool IsActiveColor(GdtEntry entry, string key)
     {
         string[] parts = key.Split('_');

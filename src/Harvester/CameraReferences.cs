@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
 using Harvester.Gdt;
 
 namespace Harvester;
@@ -17,24 +15,12 @@ internal sealed class CameraReferences(string sdk)
         }
 
         string path = Path.GetFullPath(filename, Path.Combine(sdk, "xanim_export"));
-        if (!File.Exists(path))
-        {
-            files.Add(new SourceFile(owner, path, true));
-            return [];
-        }
-
-        int frameCount = ReadFrameCount(path);
         files.Add(new SourceFile(owner, path, false));
-        if (frameCount <= 0)
-        {
-            return [];
-        }
 
         var references = new List<AssetReference>();
         foreach (string group in NoteGroups)
         {
-            bool custom = group == "customnote";
-            int count = custom ? 50 : 10;
+            int count = group == "customnote" ? 50 : 10;
             int emptySlots = 0;
             for (int i = 0; i < count; i++)
             {
@@ -56,21 +42,6 @@ internal sealed class CameraReferences(string sdk)
                     continue;
                 }
 
-                if (custom)
-                {
-                    string? frameText = Convert.ToString(entry.Fields.GetValueOrDefault(prefix + "frame"), CultureInfo.InvariantCulture);
-                    if (string.IsNullOrEmpty(frameText))
-                    {
-                        continue;
-                    }
-
-                    int frame = GdtField.ReadIntegerPrefix(frameText);
-                    if (frame < 0 || frame >= frameCount)
-                    {
-                        continue;
-                    }
-                }
-
                 emptySlots = 0;
                 if (entry.Text(prefix + "action").Contains("fx", StringComparison.OrdinalIgnoreCase))
                 {
@@ -89,30 +60,5 @@ internal sealed class CameraReferences(string sdk)
         }
 
         return references;
-    }
-
-    private static int ReadFrameCount(string path)
-    {
-        var reader = new Utf8JsonReader(File.ReadAllBytes(path));
-        try
-        {
-            using var document = JsonDocument.ParseValue(ref reader);
-            var camera = document.RootElement;
-            if (camera.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-            {
-                throw new InvalidDataException($"Expected an XCam JSON object or array in '{path}'.");
-            }
-
-            if (camera.ValueKind != JsonValueKind.Object || !camera.TryGetProperty("numframes", out var value))
-            {
-                return 0;
-            }
-
-            return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long frames) ? unchecked((int)frames) : 0;
-        }
-        catch (JsonException error)
-        {
-            throw new InvalidDataException($"Invalid XCam export '{path}'. {error.Message}", error);
-        }
     }
 }
