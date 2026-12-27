@@ -18,9 +18,11 @@ internal sealed class ResolutionReport
 
     public int ExitCode => IsIncomplete ? 2 : 0;
 
+    public bool IsEmpty => _exported is { Definitions.Count: 0, Files.Count: 0 };
+
     private bool IsIncomplete => _resolution.Missing.Count > 0 || _resolution.Invalid.Count > 0 || _missingFiles.Count > 0;
 
-    public ResolutionReport(string sdk, StockCatalogue catalogue, Resolution resolution)
+    private ResolutionReport(string sdk, StockCatalogue catalogue, Resolution resolution)
     {
         _sdk          = sdk;
         _catalogue    = catalogue;
@@ -31,6 +33,12 @@ internal sealed class ResolutionReport
         var gdtUsers    = resolution.References.Select(reference => KeyValuePair.Create(reference.Target, definitions[reference.EntryId]));
         var fileUsers   = resolution.FileReferences.Select(reference => KeyValuePair.Create(reference.Target, $"{reference.Owner}"));
         _users = gdtUsers.Concat(fileUsers).Distinct().ToLookup(user => user.Key, user => user.Value);
+    }
+
+    public static ResolutionReport Create(string sdk, string project, string language, IEnumerable<string> requests)
+    {
+        var resolution = new AssetResolver(sdk, project, language).Resolve(requests);
+        return new ResolutionReport(sdk, new StockCatalogue(sdk), resolution);
     }
 
     public void Export(string directory)

@@ -1,13 +1,21 @@
 using Harvester.Cli;
-using Spectre.Console;
 using Spectre.Console.Cli;
+
+if (args.Length == 0 && !Console.IsInputRedirected && !Console.IsOutputRedirected)
+{
+    return new ExportGuide().Run();
+}
 
 var app = new CommandApp();
 app.Configure(config =>
 {
     config.SetApplicationName("Harvester");
     config.UseStrictParsing();
-    config.SetExceptionHandler((error, _) => WriteError(error));
+    config.SetExceptionHandler((error, _) =>
+    {
+        ErrorReport.Write(error);
+        return 1;
+    });
 
     config.AddCommand<ExportCommand>("export")
         .WithDescription("Export custom assets and everything they use as a pack.")
@@ -21,23 +29,3 @@ app.Configure(config =>
 });
 
 return app.Run(args);
-
-static int WriteError(Exception error)
-{
-    var console = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
-    if (error is CommandAppException { Pretty: { } message })
-    {
-        console.Write(message);
-    }
-    else if (error is IOException or InvalidDataException or FormatException or ArgumentException or UnauthorizedAccessException or System.Data.Common.DbException or CommandAppException)
-    {
-        console.Markup("[red]Error:[/] ");
-        Console.Error.WriteLine(error.Message);
-    }
-    else
-    {
-        console.WriteException(error);
-    }
-
-    return 1;
-}

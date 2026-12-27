@@ -98,6 +98,21 @@ public sealed class GdtDatabase : IDisposable
         return gdfs.Select(gdf => FindEntry(gdf, name)).FirstOrDefault(entry => entry != null);
     }
 
+    internal IEnumerable<Asset> Search(string[] words)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = "SELECT e.name, g.name FROM _entity AS e JOIN _gdf AS g ON g.PK_id = e.FK_gdf ORDER BY e.name";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            string name = reader.GetString(0);
+            if (words.All(word => name.Contains(word, StringComparison.OrdinalIgnoreCase)))
+            {
+                yield return new Asset(reader.GetString(1), name);
+            }
+        }
+    }
+
     private static string RemoveMaterialPrefix(string name)
     {
         int slash = name.IndexOf('/');

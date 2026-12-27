@@ -81,6 +81,11 @@ public sealed class StockCatalogue
         return MatchesOtherLineEndings(expected.Value, path) ? StockStatus.Stock : StockStatus.Modified;
     }
 
+    internal bool IsShipped(string gdf, string name)
+    {
+        return _index.Find(StockIndex.DefinitionKey(name, null)).HasValue || _index.Find(StockIndex.DefinitionKey(name, gdf)).HasValue;
+    }
+
     private static bool MatchesOtherLineEndings(UInt128 expected, string path)
     {
         string unix = File.ReadAllText(path, Encoding.Latin1).Replace("\r\n", "\n");

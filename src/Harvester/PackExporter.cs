@@ -24,12 +24,11 @@ public sealed class PackExporter
     }
 
     /// <summary>
-    /// Writes the custom definitions to one GDT and copies custom and modified files. Missing files are skipped.
+    /// Checks that a pack can be written to a directory.
     /// </summary>
-    /// <param name="resolution">The resolved assets and files.</param>
-    /// <param name="directory">A new or empty directory outside the SDK. Its name becomes the GDT name.</param>
-    /// <returns>The exported and omitted content.</returns>
-    public ExportResult Export(Resolution resolution, string directory)
+    /// <param name="directory">A new or empty directory outside the SDK.</param>
+    /// <returns>The full path of the directory.</returns>
+    public string CheckDirectory(string directory)
     {
         string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         if (IsInsideSdk(target))
@@ -42,6 +41,18 @@ public sealed class PackExporter
             throw new IOException($"The export directory '{target}' is not empty.");
         }
 
+        return target;
+    }
+
+    /// <summary>
+    /// Writes the custom definitions to one GDT and copies custom and modified files. Missing files are skipped.
+    /// </summary>
+    /// <param name="resolution">The resolved assets and files.</param>
+    /// <param name="directory">A new or empty directory outside the SDK. Its name becomes the GDT name.</param>
+    /// <returns>The exported and omitted content.</returns>
+    public ExportResult Export(Resolution resolution, string directory)
+    {
+        string target          = CheckDirectory(directory);
         var definitions        = new List<GdtSource>();
         var omittedDefinitions = new List<GdtSource>();
         foreach (var definition in resolution.Definitions)

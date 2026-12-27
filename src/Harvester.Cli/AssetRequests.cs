@@ -3,7 +3,7 @@ namespace Harvester.Cli;
 internal sealed class AssetRequests(string sdk, string project)
 {
     private const string PackageExtension = ".zpkg";
-    private const string PackageClass     = "zm_mod_level";
+    public const string PackageClass      = "zm_mod_level";
 
     private readonly string[] _folders = [Path.Combine(project, "zone_source"), Path.Combine(sdk, "share", "zone_source")];
 
