@@ -24,7 +24,7 @@ public sealed class PackageBuilder
     /// <summary>
     /// Gets the path the package is written to.
     /// </summary>
-    public string OutputPath => PackDirectory + ".tar.zst";
+    public string OutputPath => PackDirectory + ".harvest";
 
     /// <summary>
     /// Sets the pack folder to build. Files next to its folders describe the pack, such as a readme.
