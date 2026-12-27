@@ -4,6 +4,8 @@ namespace Harvester;
 
 internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IReadOnlyList<string> Siege)
 {
+    private const int MaximumNameLength = 63;
+
     public static ModelExportMaterials? Read(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
@@ -69,7 +71,8 @@ internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IRead
             }
             else if (name == "MATERIAL")
             {
-                names.Add(((TokenDataUIntStringX3)token).StringValue1);
+                string material = ((TokenDataUIntStringX3)token).StringValue1;
+                names.Add(material[..Math.Min(material.Length, MaximumNameLength)]);
             }
         }
 

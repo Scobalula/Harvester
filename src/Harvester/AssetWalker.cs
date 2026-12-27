@@ -1,6 +1,7 @@
 using Harvester.Definitions;
 using Harvester.Files;
 using Harvester.Gdt;
+using Microsoft.VisualBasic.FileIO;
 
 namespace Harvester;
 
@@ -11,6 +12,8 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
     private readonly HashSet<Asset> _roots   = [];
     private readonly HashSet<Asset> _ignored = [];
     private readonly HashSet<Asset> _missing = [];
+
+    private readonly Dictionary<Asset, string> _invalid = [];
 
     private readonly List<SourceFile> _files             = [];
     private readonly List<SourceFile> _missingFiles      = [];
@@ -33,7 +36,7 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
             {
                 if (_visited.Add(asset))
                 {
-                    Visit(asset);
+                    TryVisit(asset);
                 }
             }
         }
@@ -61,8 +64,21 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
 
         return new Resolution(ReadSources(), _references, _files, _ignored, _missing, optional)
         {
-            FileReferences = _fileReferences.Distinct().ToArray()
+            FileReferences = _fileReferences.Distinct().ToArray(),
+            Invalid        = _invalid
         };
+    }
+
+    private void TryVisit(Asset asset)
+    {
+        try
+        {
+            Visit(asset);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or MalformedLineException)
+        {
+            _invalid.Add(asset, error.Message);
+        }
     }
 
     private void Visit(Asset asset)
@@ -138,8 +154,8 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
 
     private void VisitEntry(Asset asset, GdtEntry entry)
     {
-        _entryIds.Add(asset, entry.Id);
         var added = AddWithParents(entry);
+        _entryIds.Add(asset, entry.Id);
         if (!definitionTypes.Find(entry.Gdf).ReadsParents)
         {
             added = [entry];
@@ -202,7 +218,7 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
     private IReadOnlyList<GdtEntry> AddWithParents(GdtEntry entry)
     {
         var added = new List<GdtEntry>();
-        while (_entries.TryAdd(entry.Id, entry))
+        while (!_entries.ContainsKey(entry.Id))
         {
             added.Add(entry);
             if (entry.ParentId is not long id || _entries.ContainsKey(id))
@@ -211,6 +227,11 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
             }
 
             entry = database.FindEntry(id) ?? throw new InvalidDataException($"Missing GDT parent {id} for '{entry.Name}'.");
+        }
+
+        foreach (var item in added)
+        {
+            _entries.Add(item.Id, item);
         }
 
         return added;

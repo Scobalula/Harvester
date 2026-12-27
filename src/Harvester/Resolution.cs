@@ -17,4 +17,9 @@ public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyL
     /// Dependencies discovered in source files.
     /// </summary>
     public IReadOnlyList<FileReference> FileReferences { get; init; } = [];
+
+    /// <summary>
+    /// Assets whose source files could not be read, with the reason.
+    /// </summary>
+    public IReadOnlyDictionary<Asset, string> Invalid { get; init; } = new Dictionary<Asset, string>();
 }

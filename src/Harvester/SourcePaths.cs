@@ -13,12 +13,12 @@ internal sealed class SourcePaths(string sdk, string project, string language)
 
     public string FindModelExport(string relative)
     {
-        return Path.GetFullPath(relative, Path.Combine(sdk, "model_export"));
+        return Path.GetFullPath(Path.Join(sdk, "model_export", relative));
     }
 
     public string FindAnimationExport(string relative)
     {
-        return Path.GetFullPath(relative, Path.Combine(sdk, "xanim_export"));
+        return Path.GetFullPath(Path.Join(sdk, "xanim_export", relative));
     }
 
     public string FindRaw(string relative)

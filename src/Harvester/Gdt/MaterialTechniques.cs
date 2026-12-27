@@ -2,6 +2,8 @@ namespace Harvester.Gdt;
 
 internal sealed class MaterialTechniques(string sdk, string project)
 {
+    private const string Extension = ".techsetdef";
+
     private readonly Dictionary<string, MaterialTechnique> _techniques = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string>? _paths;
 
@@ -11,7 +13,7 @@ internal sealed class MaterialTechniques(string sdk, string project)
         {
             _paths ??= IndexDefinitions();
             technique = new MaterialTechnique();
-            technique.IsComplete = ReadDefinition(materialType, technique);
+            technique.IsComplete = ReadDefinition(materialType + Extension, technique);
             _techniques.Add(materialType, technique);
         }
 
@@ -24,9 +26,9 @@ internal sealed class MaterialTechniques(string sdk, string project)
         string directory = Path.Combine(sdk, "share", "raw", "techsetdefs_stable");
         if (Directory.Exists(directory))
         {
-            foreach (string path in Directory.EnumerateFiles(directory, "*.techsetdef", SearchOption.AllDirectories))
+            foreach (string path in Directory.EnumerateFiles(directory, "*" + Extension, SearchOption.AllDirectories))
             {
-                paths[Path.GetFileNameWithoutExtension(path)] = path;
+                paths[Path.GetFileName(path)] = path;
             }
         }
 
@@ -51,11 +53,16 @@ internal sealed class MaterialTechniques(string sdk, string project)
         {
             if (tokens.Is("#include") && tokens.MoveNext())
             {
-                complete &= ReadDefinition(Path.GetFileNameWithoutExtension(tokens.Value), technique);
+                string included = Path.GetFileName(tokens.Value);
+                complete &= ReadDefinition(included.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) ? included : included + Extension, technique);
             }
             else if (tokens.Is("source") && tokens.MoveNext() && tokens.Is("=") && tokens.MoveNext())
             {
                 ReadShader(null, tokens.Value, technique);
+            }
+            else if (tokens.Is("map") && tokens.MoveNext() && tokens.Is("=") && tokens.MoveNext() && tokens.Is("<") && tokens.MoveNext())
+            {
+                technique.ImageFields.Add(tokens.Value);
             }
             else if (tokens.Is("Image") && tokens.MoveNext() && tokens.Is("(") && tokens.MoveNext())
             {

@@ -87,6 +87,11 @@ try
         Console.Error.WriteLine($"Unresolved {missing}");
     }
 
+    foreach (var invalid in result.Invalid)
+    {
+        Console.Error.WriteLine($"Invalid {invalid.Key}  {invalid.Value}");
+    }
+
     int missingFiles = 0;
     var fileReferences = result.FileReferences.ToLookup(reference => (reference.Owner, reference.Source));
     foreach (var file in result.Files)
@@ -108,7 +113,7 @@ try
     }
 
     Console.WriteLine($"{result.Definitions.Count} definitions, {result.Files.Count} files, {result.Ignored.Count} ignored, {result.Missing.Count} unresolved, {missingFiles} missing files, {result.MissingOptional.Count} warnings");
-    if (result.Missing.Count > 0 || missingFiles > 0)
+    if (result.Missing.Count > 0 || result.Invalid.Count > 0 || missingFiles > 0)
     {
         if (export != null)
         {
