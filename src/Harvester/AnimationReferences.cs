@@ -1,4 +1,3 @@
-using System.Globalization;
 using Harvester.Gdt;
 
 namespace Harvester;
@@ -7,7 +6,7 @@ internal sealed class AnimationReferences(string sdk)
 {
     private static readonly string[] NoteGroups = ["customnote", "startupnote", "shutdownnote", "fx_customnote", "fx_startupnote", "fx_shutdownnote", "sound_customnote", "sound_startupnote", "sound_shutdownnote"];
 
-    private readonly Dictionary<string, AnimationExport?> _exports = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyList<AnimationKey>?> _exports = new(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlyList<AssetReference> Read(Asset owner, GdtEntry entry, List<SourceFile> files, List<FileReference> fileReferences)
     {
@@ -35,86 +34,68 @@ internal sealed class AnimationReferences(string sdk)
             files.Add(new SourceFile(owner, path, false));
         }
 
-        var anchors = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        bool additive = type == "additive";
-        bool complete = false;
-        int? frameCount = null;
         if (entry.Text("filename") is { Length: > 0 } filename)
         {
             string path = Path.GetFullPath(filename, Path.Combine(sdk, "xanim_export"));
-            var export = File.Exists(path) ? GetExport(path) : null;
-            files.Add(new SourceFile(owner, path, export == null));
-            if (export != null)
+            var keys = File.Exists(path) ? ReadExport(path) : null;
+            files.Add(new SourceFile(owner, path, keys == null));
+            if (keys != null)
             {
-                frameCount = export.FrameCount;
-                ReadKeys(path, export, export.Keys, anchors, additive, fileReferences);
-                complete = true;
+                AddReferences(path, keys, fileReferences);
             }
 
             string sidecar = path + ".NT_EXPORT";
-            bool hasSidecar = File.Exists(sidecar);
-            if (hasSidecar || entry.Number("useNtExportFile") != 0)
+            if (File.Exists(sidecar))
             {
-                if (hasSidecar && export != null)
-                {
-                    ReadKeys(sidecar, export, AnimationExport.ReadSidecar(sidecar), anchors, additive, fileReferences);
-                    files.Add(new SourceFile(owner, sidecar, false));
-                }
-                else
-                {
-                    files.Add(new SourceFile(owner, sidecar, true));
-                    complete = false;
-                }
+                AddReferences(sidecar, AnimationExport.ReadSidecar(sidecar), fileReferences);
+                files.Add(new SourceFile(owner, sidecar, false));
+            }
+            else if (entry.Number("useNtExportFile") != 0)
+            {
+                files.Add(new SourceFile(owner, sidecar, true));
             }
         }
 
         files.Add(new SourceFile(owner, Path.Combine(sdk, "source_data", "modelmatch.csv"), false));
-        return ReadGdtNotes(entry, anchors, frameCount, complete, additive);
+        return ReadGdtNotes(entry);
     }
 
-    private AnimationExport? GetExport(string path)
+    private IReadOnlyList<AnimationKey>? ReadExport(string path)
     {
-        if (!_exports.TryGetValue(path, out var export))
+        if (!_exports.TryGetValue(path, out var keys))
         {
             try
             {
-                export = AnimationExport.Read(path);
+                keys = AnimationExport.Read(path);
             }
             catch (InvalidDataException error)
             {
                 throw new InvalidDataException($"Cannot read XAnim export '{path}'. {error.Message}", error);
             }
 
-            _exports.Add(path, export);
+            _exports.Add(path, keys);
         }
 
-        return export;
+        return keys;
     }
 
-    private static void ReadKeys(string path, AnimationExport export, IReadOnlyList<AnimationKey> keys, Dictionary<string, int> anchors, bool additive, List<FileReference> references)
+    private static void AddReferences(string path, IReadOnlyList<AnimationKey> keys, List<FileReference> references)
     {
         foreach (var key in keys)
         {
-            if (!export.Frames.TryGetValue(key.Frame, out int frame))
-            {
-                continue;
-            }
-
             ReadNote(key.Name.Trim(), out string action, out string parameter);
-            AddAnchor(anchors, parameter, frame);
-            if ((!additive || frame > 0) && ReadTarget(action, parameter) is { } target)
+            if (ReadTarget(action, parameter) is { } target)
             {
                 references.Add(new FileReference(path, $"notetrack frame {key.Frame}", target, true));
             }
         }
     }
 
-    private static IReadOnlyList<AssetReference> ReadGdtNotes(GdtEntry entry, Dictionary<string, int> anchors, int? frameCount, bool complete, bool additive)
+    private static IReadOnlyList<AssetReference> ReadGdtNotes(GdtEntry entry)
     {
         var references = new List<AssetReference>();
         foreach (string group in NoteGroups)
         {
-            bool custom = group.EndsWith("customnote", StringComparison.Ordinal);
             int count = group switch
             {
                 "customnote" => 50,
@@ -130,63 +111,15 @@ internal sealed class AnimationReferences(string sdk)
                     break;
                 }
 
-                if (action.Equals("None", StringComparison.OrdinalIgnoreCase))
+                string field = prefix + "actionparam1";
+                if (ReadTarget(action, entry.Text(field)) is { } target)
                 {
-                    continue;
-                }
-
-                string parameter = entry.Text(prefix + "actionparam1");
-                int frame = 0;
-                if (custom)
-                {
-                    string? value = Convert.ToString(entry.Fields.GetValueOrDefault(prefix + "frame"), CultureInfo.InvariantCulture);
-                    if (string.IsNullOrEmpty(value))
-                    {
-                        continue;
-                    }
-
-                    string anchor = entry.Text(prefix + "useexistingnote");
-                    if (anchor.Length == 0)
-                    {
-                        frame = GdtField.ReadIntegerPrefix(value);
-                    }
-                    else if (!anchors.TryGetValue(anchor, out frame))
-                    {
-                        if (complete)
-                        {
-                            throw new InvalidDataException($"XAnim '{entry.Name}' has no notetrack '{anchor}' for '{prefix}useexistingnote'.");
-                        }
-
-                        frame = GdtField.ReadIntegerPrefix(value);
-                    }
-                }
-
-                if (frame < 0 || frame >= frameCount)
-                {
-                    continue;
-                }
-
-                if (custom)
-                {
-                    AddAnchor(anchors, parameter, frame);
-                }
-
-                if ((!additive || frame > 0) && ReadTarget(action, parameter) is { } target)
-                {
-                    references.Add(new AssetReference(entry.Id, prefix + "actionparam1", target) { IsOptional = true });
+                    references.Add(new AssetReference(entry.Id, field, target) { IsOptional = true });
                 }
             }
         }
 
         return references;
-    }
-
-    private static void AddAnchor(Dictionary<string, int> anchors, string parameter, int frame)
-    {
-        if (parameter.Length > 0 && (!anchors.TryGetValue(parameter, out int previous) || frame > previous))
-        {
-            anchors[parameter] = frame;
-        }
     }
 
     private static void ReadNote(string text, out string action, out string parameter)

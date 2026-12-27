@@ -4,9 +4,9 @@ using Harvester.Gdt;
 
 namespace Harvester;
 
-internal sealed record AnimationExport(int FrameCount, IReadOnlyDictionary<int, int> Frames, IReadOnlyList<AnimationKey> Keys)
+internal static class AnimationExport
 {
-    public static AnimationExport? Read(string path)
+    public static IReadOnlyList<AnimationKey>? Read(string path)
     {
         string extension = Path.GetExtension(path).ToLowerInvariant();
         if (extension is not (".xanim_bin" or ".xanim_export"))
@@ -21,25 +21,14 @@ internal sealed record AnimationExport(int FrameCount, IReadOnlyDictionary<int, 
             return null;
         }
 
-        var frames = new Dictionary<int, int>();
-        int frameCount = -1;
-        int frameIndex = 0;
         foreach (var token in reader.ReadTokens())
         {
             switch (token.Token.Name)
             {
-                case "NUMFRAMES":
-                    frameCount = checked((int)((TokenDataUInt)token).Value);
-                    break;
-                case "FRAME" when token is TokenDataInt frame:
-                    frames[frame.Value] = frameIndex++;
-                    break;
                 case "NOTETRACKS":
-                    CheckFrameCount(path, frameCount, frameIndex);
-                    return new AnimationExport(frameCount, frames, ReadTracks(reader, path));
+                    return ReadTracks(reader, path);
                 case "NUMKEYS":
-                    CheckFrameCount(path, frameCount, frameIndex);
-                    return new AnimationExport(frameCount, frames, ReadKeys(reader, ((TokenDataUInt)token).Value));
+                    return ReadKeys(reader, ((TokenDataUInt)token).Value);
             }
         }
 
@@ -115,14 +104,6 @@ internal sealed record AnimationExport(int FrameCount, IReadOnlyDictionary<int, 
         }
 
         return keys;
-    }
-
-    private static void CheckFrameCount(string path, int expected, int actual)
-    {
-        if (expected != actual)
-        {
-            throw new InvalidDataException($"Expected {expected} animation frames in '{path}', found {actual}.");
-        }
     }
 
     private static bool MoveNext(SourceTokens tokens)
