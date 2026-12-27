@@ -8,9 +8,23 @@ namespace Harvester.Gdt;
 public sealed class GdtDatabase : IDisposable
 {
     private static readonly string EntryQuery;
+    private static readonly HashSet<string> MaterialPrefixes = ["mc", "wc", "ei", "el", "ec", "mcs", "vd", "vdd"];
+
+    private static readonly Dictionary<string, string[]> AssetTypes = new()
+    {
+        ["customizationtable"]          = ["charactercustomizationtable"],
+        ["customizationtable_feimages"] = ["charactercustomizationtable"],
+        ["customizationtablecolor"]     = ["customizationcolor"],
+        ["image"]                       = ["image", "light", "emblem"],
+        ["lensflaredef"]                = ["lensflare"],
+        ["maptableloadingimages"]       = ["maptable"],
+        ["weapon"]                      = ["bulletweapon", "dualwieldprojectileweapon", "dualwieldweapon", "gasweapon", "grenadeweapon", "meleeweapon", "projectileweapon", "turretweapon", "cybercomweapon"],
+        ["weaponcamo"]                  = ["weaponcamotable", "weaponcamo"]
+    };
+
     private readonly SqliteConnection _connection;
 
-    internal static IReadOnlyList<string> WeaponTypes { get; } = ["bulletweapon", "dualwieldprojectileweapon", "dualwieldweapon", "gasweapon", "grenadeweapon", "meleeweapon", "projectileweapon", "turretweapon", "cybercomweapon"];
+    internal static IReadOnlyList<string> WeaponTypes => AssetTypes["weapon"];
 
     static GdtDatabase()
     {
@@ -79,45 +93,15 @@ public sealed class GdtDatabase : IDisposable
 
     internal GdtEntry? FindEntry(Asset asset, IEnumerable<string> bundleTypes)
     {
-        string name = asset.Name;
-        switch (asset.Type)
-        {
-            case "scriptbundle":
-            case "weapon":
-                var candidates = asset.Type == "scriptbundle" ? bundleTypes : WeaponTypes;
-                foreach (string type in candidates)
-                {
-                    if (FindEntry(type, name) is { } entry)
-                    {
-                        return entry;
-                    }
-                }
+        string name = asset.Type == "material" ? RemoveMaterialPrefix(asset.Name) : asset.Name;
+        var gdfs    = asset.Type == "scriptbundle" ? bundleTypes : AssetTypes.GetValueOrDefault(asset.Type, [asset.Type]);
+        return gdfs.Select(gdf => FindEntry(gdf, name)).FirstOrDefault(entry => entry != null);
+    }
 
-                return null;
-            case "weaponcamo":
-                return FindEntry("weaponcamotable", name) ?? FindEntry("weaponcamo", name);
-            case "customizationtable":
-            case "customizationtable_feimages":
-                return FindEntry("charactercustomizationtable", name);
-            case "customizationtablecolor":
-                return FindEntry("customizationcolor", name);
-            case "maptableloadingimages":
-                return FindEntry("maptable", name);
-            case "material":
-                int slash = name.IndexOf('/');
-                if (slash > 0 && name[..slash] is "mc" or "wc" or "ei" or "el" or "ec" or "mcs" or "vd" or "vdd")
-                {
-                    name = name[(slash + 1)..];
-                }
-
-                return FindEntry("material", name);
-            case "lensflaredef":
-                return FindEntry("lensflare", name);
-            case "image":
-                return FindEntry("image", name) ?? FindEntry("light", name) ?? FindEntry("emblem", name);
-            default:
-                return FindEntry(asset.Type, name);
-        }
+    private static string RemoveMaterialPrefix(string name)
+    {
+        int slash = name.IndexOf('/');
+        return slash > 0 && MaterialPrefixes.Contains(name[..slash]) ? name[(slash + 1)..] : name;
     }
 
     private SqliteCommand EntryByName(string gdf, string name)

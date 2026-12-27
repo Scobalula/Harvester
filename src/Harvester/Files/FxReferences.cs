@@ -10,6 +10,25 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
         "dynamicLight", "dynamicLight2", "light", "spotLight", "runner", "dynamicSound", "lensFlare", "beamSource", "beamTarget"
     };
 
+    private static readonly Dictionary<string, string[]> MaterialPrefixes = new(StringComparer.Ordinal)
+    {
+        ["billboardSprite"] = ["ei/"],
+        ["cloud"]           = ["ec/"],
+        ["decal"]           = ["", "vd/", "vdd/"],
+        ["line"]            = ["ei/"],
+        ["orientedSprite"]  = ["ei/"],
+        ["rotatedSprite"]   = ["ei/"],
+        ["tail"]            = ["ei/"],
+        ["trail"]           = ["el/"]
+    };
+
+    private static readonly Dictionary<string, string> LightTypes = new(StringComparer.Ordinal)
+    {
+        ["dynamicLight"]  = "lightdescription",
+        ["dynamicLight2"] = "light",
+        ["spotLight"]     = "light"
+    };
+
     private readonly SourceTokens _tokens = new(text, "{};");
 
     public void Read()
@@ -136,46 +155,33 @@ internal sealed class FxReferences(string path, string text, List<FileReference>
 
         foreach (string visual in visuals)
         {
-            switch (visualType)
-            {
-                case "billboardSprite":
-                case "orientedSprite":
-                case "rotatedSprite":
-                case "tail":
-                case "line":
-                    AddMaterial(visualType, "ei/", visual);
-                    break;
-                case "trail":
-                    AddMaterial(visualType, "el/", visual);
-                    break;
-                case "cloud":
-                    AddMaterial(visualType, "ec/", visual);
-                    break;
-                case "decal":
-                    AddMaterial(visualType, "", visual);
-                    AddMaterial(visualType, "vd/", visual);
-                    AddMaterial(visualType, "vdd/", visual);
-                    break;
-                case "model":
-                    Add(visualType, "xmodel", visual, false);
-                    if (flags.Contains("modelUsesPhysics") && NeedsDefaultPhysics(visual))
-                    {
-                        Add("modelUsesPhysics", "physpreset", "default", false);
-                    }
+            AddVisual(visualType, visual, flags);
+        }
+    }
 
-                    break;
-                case "runner":
-                    Add(visualType, "fx", RemoveExtension(visual), true);
-                    break;
-                case "dynamicLight":
-                    Add(visualType, "lightdescription", visual, false);
-                    break;
-                case "dynamicLight2":
-                    Add(visualType, "light", visual, true);
-                    break;
-                case "spotLight":
-                    Add(visualType, "light", visual, false);
-                    break;
+    private void AddVisual(string visualType, string visual, HashSet<string> flags)
+    {
+        if (MaterialPrefixes.TryGetValue(visualType, out string[]? prefixes))
+        {
+            foreach (string prefix in prefixes)
+            {
+                AddMaterial(visualType, prefix, visual);
+            }
+        }
+        else if (LightTypes.TryGetValue(visualType, out string? lightType))
+        {
+            Add(visualType, lightType, visual, visualType == "dynamicLight2");
+        }
+        else if (visualType == "runner")
+        {
+            Add(visualType, "fx", RemoveExtension(visual), true);
+        }
+        else if (visualType == "model")
+        {
+            Add(visualType, "xmodel", visual, false);
+            if (flags.Contains("modelUsesPhysics") && NeedsDefaultPhysics(visual))
+            {
+                Add("modelUsesPhysics", "physpreset", "default", false);
             }
         }
     }

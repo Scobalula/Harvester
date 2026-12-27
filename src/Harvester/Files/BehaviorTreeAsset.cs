@@ -32,35 +32,39 @@ internal sealed class BehaviorTreeAsset(SourcePaths paths) : AiFileAsset(paths, 
         foreach (var property in node.EnumerateObject())
         {
             string? attribute = Array.Find(Attributes, name => name.StartsWith(property.Name, StringComparison.OrdinalIgnoreCase));
-            switch (attribute)
+            if (attribute == "children" && property.Value.ValueKind == JsonValueKind.Array)
             {
-                case "children" when property.Value.ValueKind == JsonValueKind.Array:
-                    foreach (var child in property.Value.EnumerateArray())
-                    {
-                        ReadNode(child, file, references, linked);
-                    }
-
-                    break;
-                case "fileName":
-                    string path = ExpandEnvironment(ReadString(property, file.Path)).Replace('\\', '/');
-                    int folder = path.IndexOf("behavior/", StringComparison.OrdinalIgnoreCase);
-                    if (folder < 0 || folder + "behavior/".Length == path.Length)
-                    {
-                        throw new InvalidDataException($"Invalid behavior link '{path}' in '{file.Path}'.");
-                    }
-
-                    linked.Enqueue(new SourceFile(file.Owner, FindAiFile(path[folder..]), true));
-                    return;
-                case "BehaviorStateMachine":
-                    string name = ReadString(property, file.Path);
-                    if (name.Length > 0)
-                    {
-                        references.Add(new FileReference(file.Path, property.Name, new Asset("behaviorstatemachine", name), false));
-                    }
-
-                    break;
+                foreach (var child in property.Value.EnumerateArray())
+                {
+                    ReadNode(child, file, references, linked);
+                }
+            }
+            else if (attribute == "BehaviorStateMachine")
+            {
+                string name = ReadString(property, file.Path);
+                if (name.Length > 0)
+                {
+                    references.Add(new FileReference(file.Path, property.Name, new Asset("behaviorstatemachine", name), false));
+                }
+            }
+            else if (attribute == "fileName")
+            {
+                linked.Enqueue(new SourceFile(file.Owner, FindLinkedTree(property, file.Path), true));
+                return;
             }
         }
+    }
+
+    private string FindLinkedTree(JsonProperty property, string source)
+    {
+        string path = ExpandEnvironment(ReadString(property, source)).Replace('\\', '/');
+        int folder = path.IndexOf("behavior/", StringComparison.OrdinalIgnoreCase);
+        if (folder < 0 || folder + "behavior/".Length == path.Length)
+        {
+            throw new InvalidDataException($"Invalid behavior link '{path}' in '{source}'.");
+        }
+
+        return FindAiFile(path[folder..]);
     }
 
     private static string ReadString(JsonProperty property, string path)

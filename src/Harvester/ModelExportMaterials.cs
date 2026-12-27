@@ -29,47 +29,47 @@ internal sealed record ModelExportMaterials(IReadOnlyList<string> Regular, IRead
         bool readingWeightTable = false;
         foreach (var token in reader.ReadTokens())
         {
-            switch (token.Token.Name)
+            string name = token.Token.Name;
+            if (token is TokenDataTri face)
             {
-                case "NUMVERTS":
-                case "NUMVERTS32":
-                    readingVertices = version == 8;
-                    break;
-                case "NUMFACES":
-                    readingVertices = false;
-                    weightVertex = null;
-                    break;
-                case "TRI":
-                case "TRI16":
-                    used.Add(((TokenDataTri)token).MaterialIndex);
-                    break;
-                case "NUMMATERIALS":
-                    materialCount = ((TokenDataUInt)token).Value;
-                    break;
-                case "MATERIAL":
-                    names.Add(((TokenDataUIntStringX3)token).StringValue1);
-                    break;
-                case "NUMSWEIGHTS":
-                    weighted.Clear();
-                    readingWeightTable = true;
-                    weightVertex = null;
-                    break;
-                case "VERT":
-                case "VERT32":
-                    if (readingVertices || readingWeightTable)
-                    {
-                        weightVertex = ((TokenDataUInt)token).Value;
-                    }
-
-                    break;
-                case "SBONES" when readingVertices:
-                case "BONES" when readingWeightTable:
-                    if (weightVertex is uint vertex && ((TokenDataUInt)token).Value != 0)
-                    {
-                        weighted.Add(vertex);
-                    }
-
-                    break;
+                used.Add(face.MaterialIndex);
+            }
+            else if (name is "NUMVERTS" or "NUMVERTS32")
+            {
+                readingVertices = version == 8;
+            }
+            else if (name is "VERT" or "VERT32")
+            {
+                if (readingVertices || readingWeightTable)
+                {
+                    weightVertex = ((TokenDataUInt)token).Value;
+                }
+            }
+            else if ((name == "SBONES" && readingVertices) || (name == "BONES" && readingWeightTable))
+            {
+                if (weightVertex is uint vertex && ((TokenDataUInt)token).Value != 0)
+                {
+                    weighted.Add(vertex);
+                }
+            }
+            else if (name == "NUMFACES")
+            {
+                readingVertices = false;
+                weightVertex = null;
+            }
+            else if (name == "NUMSWEIGHTS")
+            {
+                weighted.Clear();
+                readingWeightTable = true;
+                weightVertex = null;
+            }
+            else if (name == "NUMMATERIALS")
+            {
+                materialCount = ((TokenDataUInt)token).Value;
+            }
+            else if (name == "MATERIAL")
+            {
+                names.Add(((TokenDataUIntStringX3)token).StringValue1);
             }
         }
 

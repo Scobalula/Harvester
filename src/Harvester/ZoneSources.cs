@@ -111,25 +111,29 @@ internal sealed class ZoneSources(string sdk, string project)
 
     private static bool ReadCondition(string? directive, string argument, Stack<bool> conditions)
     {
-        switch (directive)
+        if (directive == "if")
         {
-            case "ifdef":
-                conditions.Push(Defines.Contains(argument));
-                return true;
-            case "ifndef":
-                conditions.Push(!Defines.Contains(argument));
-                return true;
-            case "else" when conditions.Count > 0:
-                conditions.Push(!conditions.Pop());
-                return true;
-            case "endif" when conditions.Count > 0:
-                conditions.Pop();
-                return true;
-            case "if":
-                throw new InvalidDataException($"Unsupported zone condition '#if {argument}'.");
-            default:
-                return false;
+            throw new InvalidDataException($"Unsupported zone condition '#if {argument}'.");
         }
+
+        if (directive is "ifdef" or "ifndef")
+        {
+            conditions.Push(Defines.Contains(argument) == (directive == "ifdef"));
+            return true;
+        }
+
+        if (conditions.Count == 0 || directive is not ("else" or "endif"))
+        {
+            return false;
+        }
+
+        bool condition = conditions.Pop();
+        if (directive == "else")
+        {
+            conditions.Push(!condition);
+        }
+
+        return true;
     }
 
     private static string RemoveBlockComments(string text)

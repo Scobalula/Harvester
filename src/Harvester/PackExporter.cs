@@ -46,15 +46,14 @@ public sealed class PackExporter
         var omittedDefinitions = new List<GdtSource>();
         foreach (var definition in resolution.Definitions)
         {
-            switch (_catalogue.Classify(definition))
+            var status = _catalogue.Classify(definition);
+            if (status == StockStatus.Custom)
             {
-                case StockStatus.Custom:
-                    definitions.Add(definition);
-                    break;
-                case StockStatus.Modified:
-                case StockStatus.Unknown:
-                    omittedDefinitions.Add(definition);
-                    break;
+                definitions.Add(definition);
+            }
+            else if (status != StockStatus.Stock)
+            {
+                omittedDefinitions.Add(definition);
             }
         }
 

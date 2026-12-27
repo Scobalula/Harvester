@@ -4,7 +4,18 @@ namespace Harvester.Definitions;
 
 internal sealed class AnimationDefinition(FieldTargets targets, SourcePaths paths) : Definition(targets)
 {
-    private static readonly string[] NoteGroups = ["customnote", "startupnote", "shutdownnote", "fx_customnote", "fx_startupnote", "fx_shutdownnote", "sound_customnote", "sound_startupnote", "sound_shutdownnote"];
+    private static readonly OrderedDictionary<string, int> NoteGroups = new()
+    {
+        ["customnote"]         = 50,
+        ["startupnote"]        = 10,
+        ["shutdownnote"]       = 10,
+        ["fx_customnote"]      = 20,
+        ["fx_startupnote"]     = 10,
+        ["fx_shutdownnote"]    = 10,
+        ["sound_customnote"]   = 20,
+        ["sound_startupnote"]  = 10,
+        ["sound_shutdownnote"] = 10
+    };
 
     private static readonly Dictionary<string, string> MultiplayerModels = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -95,14 +106,8 @@ internal sealed class AnimationDefinition(FieldTargets targets, SourcePaths path
     private static IReadOnlyList<AssetReference> ReadGdtNotes(GdtEntry entry)
     {
         var references = new List<AssetReference>();
-        foreach (string group in NoteGroups)
+        foreach ((string group, int count) in NoteGroups)
         {
-            int count = group switch
-            {
-                "customnote" => 50,
-                "fx_customnote" or "sound_customnote" => 20,
-                _ => 10
-            };
             for (int i = 0; i < count; i++)
             {
                 string prefix = $"{group}{i}";

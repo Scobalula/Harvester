@@ -9,36 +9,34 @@ if (args.Length < 2 || args.Contains("--help"))
 
 try
 {
-    string sdk        = args[0];
-    string project    = sdk;
-    string language   = "all";
-    string? zoneClass = null;
-    string? export    = null;
+    string sdk  = args[0];
+    var options = new Dictionary<string, string?>
+    {
+        ["--project"]  = sdk,
+        ["--language"] = "all",
+        ["--class"]    = null,
+        ["--export"]   = null
+    };
 
     var catalogue = new StockCatalogue(sdk);
     var requests  = new List<string>();
 
     for (int i = 1; i < args.Length; i++)
     {
-        switch (args[i])
+        if (options.ContainsKey(args[i]) && i + 1 < args.Length)
         {
-            case "--project" when i + 1 < args.Length:
-                project = args[++i];
-                break;
-            case "--language" when i + 1 < args.Length:
-                language = args[++i];
-                break;
-            case "--class" when i + 1 < args.Length:
-                zoneClass = args[++i];
-                break;
-            case "--export" when i + 1 < args.Length:
-                export = args[++i];
-                break;
-            default:
-                requests.Add(args[i]);
-                break;
+            options[args[i]] = args[++i];
+        }
+        else
+        {
+            requests.Add(args[i]);
         }
     }
+
+    string project    = options["--project"]!;
+    string language   = options["--language"]!;
+    string? zoneClass = options["--class"];
+    string? export    = options["--export"];
 
     if (requests.Count == 0)
     {

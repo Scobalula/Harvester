@@ -2,6 +2,8 @@ namespace Harvester;
 
 internal sealed class AssetList(string sdk, string project, string language)
 {
+    private static readonly HashSet<string> UnusedDirectives = ["csdef", "depend", "footstepdef", "ignore_deps", "ignore_patch", "includeoverlay"];
+
     private readonly HashSet<string> _ignoredTypes = [];
     private readonly HashSet<Asset> _ignored       = [];
     private readonly HashSet<Asset> _shipped       = [];
@@ -45,35 +47,35 @@ internal sealed class AssetList(string sdk, string project, string language)
 
             string type = parts[0].ToLowerInvariant();
             string name = parts[1];
-            switch (type)
+            if (UnusedDirectives.Contains(type))
             {
-                case ">scriptbundle":
-                    _bundleTypes.Add(name.ToLowerInvariant());
-                    break;
-                case "ignore":
-                case "ignore_permanent":
-                case "ignore_missing_shipped":
-                    if (name.Equals("core_dev", StringComparison.OrdinalIgnoreCase) && type == "ignore")
-                    {
-                        throw new FormatException("The linker does not allow ignoring core_dev.");
-                    }
+                continue;
+            }
 
-                    Load(name, type == "ignore_missing_shipped" ? _shipped : _ignored);
-                    break;
-                case "ignore_type":
-                case "ignore_type_nostub":
-                    _ignoredTypes.UnionWith(name.ToLowerInvariant().Split('|', StringSplitOptions.TrimEntries));
-                    break;
-                case "depend":
-                case "ignore_patch":
-                case "ignore_deps":
-                case "includeoverlay":
-                case "csdef":
-                case "footstepdef":
-                    break;
-                default:
-                    yield return new Asset(type, name);
-                    break;
+            if (type == ">scriptbundle")
+            {
+                _bundleTypes.Add(name.ToLowerInvariant());
+            }
+            else if (type is "ignore_type" or "ignore_type_nostub")
+            {
+                _ignoredTypes.UnionWith(name.ToLowerInvariant().Split('|', StringSplitOptions.TrimEntries));
+            }
+            else if (type == "ignore_missing_shipped")
+            {
+                Load(name, _shipped);
+            }
+            else if (type is "ignore" or "ignore_permanent")
+            {
+                if (type == "ignore" && name.Equals("core_dev", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new FormatException("The linker does not allow ignoring core_dev.");
+                }
+
+                Load(name, _ignored);
+            }
+            else
+            {
+                yield return new Asset(type, name);
             }
         }
     }

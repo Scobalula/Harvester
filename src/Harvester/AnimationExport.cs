@@ -23,12 +23,14 @@ internal static class AnimationExport
 
         foreach (var token in reader.ReadTokens())
         {
-            switch (token.Token.Name)
+            if (token.Token.Name == "NOTETRACKS")
             {
-                case "NOTETRACKS":
-                    return ReadTracks(reader, path);
-                case "NUMKEYS":
-                    return ReadKeys(reader, ((TokenDataUInt)token).Value);
+                return ReadTracks(reader, path);
+            }
+
+            if (token.Token.Name == "NUMKEYS")
+            {
+                return ReadKeys(reader, ((TokenDataUInt)token).Value);
             }
         }
 

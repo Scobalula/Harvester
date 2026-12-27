@@ -2,22 +2,37 @@ namespace Harvester.Gdt;
 
 internal sealed class BundleReferences(GdtDatabase database)
 {
+    private static readonly Dictionary<string, string> Fields = new()
+    {
+        ["cameraswitcher"] = "xcam",
+        ["weapon"]         = "weapon"
+    };
+
+    private static readonly Dictionary<string, string?> Categories = new()
+    {
+        ["anim"]          = "xanim",
+        ["bool"]          = null,
+        ["bundle"]        = "scriptbundle",
+        ["enum"]          = null,
+        ["float"]         = null,
+        ["fx"]            = "fx",
+        ["ignore"]        = null,
+        ["image"]         = "image",
+        ["int"]           = null,
+        ["material"]      = "material",
+        ["playeranim"]    = "xanim",
+        ["streamedimage"] = "image",
+        ["xcam"]          = "xcam",
+        ["xmodel"]        = "xmodel",
+        ["xstring"]       = null
+    };
+
     public string? Target(string key, string value)
     {
-        string field    = key.ToLowerInvariant();
-        string category = field.Split('_', 2)[0];
-        switch (category)
+        string field = key.ToLowerInvariant();
+        if (Fields.TryGetValue(field, out string? target) || Categories.TryGetValue(field.Split('_', 2)[0], out target))
         {
-            case "ignore" or "xstring" or "bool" or "int" or "enum" or "float":
-                return null;
-            case "image" or "streamedimage":
-                return "image";
-            case "anim" or "playeranim":
-                return "xanim";
-            case "xcam" or "xmodel" or "fx" or "material":
-                return category;
-            case "bundle":
-                return "scriptbundle";
+            return target;
         }
 
         if (field.Contains("surfacefxtable"))
@@ -50,13 +65,11 @@ internal sealed class BundleReferences(GdtDatabase database)
             return database.Contains("character", value) ? "character" : "xmodel";
         }
 
-        return field switch
+        if (field.Contains("bundle"))
         {
-            "weapon" => "weapon",
-            "cameraswitcher" => "xcam",
-            _ when field.Contains("bundle") => "scriptbundle",
-            _ when field.Contains("material") => "material",
-            _ => null
-        };
+            return "scriptbundle";
+        }
+
+        return field.Contains("material") ? "material" : null;
     }
 }

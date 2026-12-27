@@ -66,37 +66,20 @@ internal sealed class LensFlareLibrary(string sdk)
         {
         }
 
-        string name = string.Empty;
-        string id = string.Empty;
-        string grime = "fxt_lf_grime_dusty_01";
-        uint checksum = 0;
-        bool export = true;
         long count = 0;
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         var textures = new List<string>();
         while (tokens.MoveNext() && !tokens.Is("}"))
         {
             string field = tokens.Value;
             ReadValue(tokens, path);
-            switch (field)
+            if (field == "elems")
             {
-                case "name":
-                    name = tokens.Value;
-                    break;
-                case "uuid":
-                    id = tokens.Value;
-                    break;
-                case "grimeName":
-                    grime = tokens.Value;
-                    break;
-                case "checksum":
-                    checksum = ReadNumber(tokens, path);
-                    break;
-                case "exportable":
-                    export = tokens.Value != "0";
-                    break;
-                case "elems":
-                    count = ReadElements(tokens, path, textures);
-                    break;
+                count = ReadElements(tokens, path, textures);
+            }
+            else
+            {
+                fields[field] = tokens.Value;
             }
         }
 
@@ -105,7 +88,11 @@ internal sealed class LensFlareLibrary(string sdk)
             throw new InvalidDataException($"Unterminated lens flare in '{path}'.");
         }
 
-        if (!export || count is 0 or > ushort.MaxValue)
+        string name   = fields.GetValueOrDefault("name", string.Empty);
+        string id     = fields.GetValueOrDefault("uuid", string.Empty);
+        string grime  = fields.GetValueOrDefault("grimeName", "fxt_lf_grime_dusty_01");
+        uint checksum = ReadNumber(fields.GetValueOrDefault("checksum", "0"), path);
+        if (!IsExported(fields) || count is 0 or > ushort.MaxValue)
         {
             grime = string.Empty;
             textures.Clear();
@@ -125,40 +112,25 @@ internal sealed class LensFlareLibrary(string sdk)
         long total = 0;
         while (tokens.MoveNext() && tokens.Is("{"))
         {
-            uint count = 1;
-            bool export = true;
-            string texture = "$white";
+            var fields = new Dictionary<string, string>(StringComparer.Ordinal);
             while (tokens.MoveNext() && !tokens.Is("}"))
             {
                 string field = tokens.Value;
                 ReadValue(tokens, path);
-                switch (field)
+                fields[field] = tokens.Value;
+                if (tokens.Is("["))
                 {
-                    case "textureName":
-                        texture = tokens.Value;
-                        break;
-                    case "count":
-                        count = ReadNumber(tokens, path);
-                        break;
-                    case "exportable":
-                        export = tokens.Value != "0";
-                        break;
-                    default:
-                        if (tokens.Is("["))
-                        {
-                            while (tokens.MoveNext() && !tokens.Is("]"))
-                            {
-                            }
-                        }
-
-                        break;
+                    while (tokens.MoveNext() && !tokens.Is("]"))
+                    {
+                    }
                 }
             }
 
-            if (elements++ < 255 && export)
+            uint count = ReadNumber(fields.GetValueOrDefault("count", "1"), path);
+            if (elements++ < 255 && IsExported(fields))
             {
                 total += count;
-                textures.Add(texture);
+                textures.Add(fields.GetValueOrDefault("textureName", "$white"));
             }
         }
 
@@ -178,11 +150,16 @@ internal sealed class LensFlareLibrary(string sdk)
         }
     }
 
-    private static uint ReadNumber(SourceTokens tokens, string path)
+    private static bool IsExported(Dictionary<string, string> fields)
     {
-        if (!long.TryParse(tokens.Value, CultureInfo.InvariantCulture, out long value))
+        return fields.GetValueOrDefault("exportable") != "0";
+    }
+
+    private static uint ReadNumber(string text, string path)
+    {
+        if (!long.TryParse(text, CultureInfo.InvariantCulture, out long value))
         {
-            throw new InvalidDataException($"Invalid lens flare number in '{path}' at line {tokens.Line}.");
+            throw new InvalidDataException($"Invalid lens flare number '{text}' in '{path}'.");
         }
 
         return unchecked((uint)value);
