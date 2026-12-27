@@ -3,6 +3,7 @@ namespace Harvester.Cli;
 internal sealed class AssetRequests(string sdk, string project)
 {
     private const string PackageExtension = ".zpkg";
+    private const string ListExtension    = ".txt";
     public const string PackageClass      = "zm_mod_level";
 
     private readonly string[] _folders = [Path.Combine(project, "zone_source"), Path.Combine(sdk, "share", "zone_source")];
@@ -12,10 +13,21 @@ internal sealed class AssetRequests(string sdk, string project)
         var requests = new List<string>();
         foreach (string asset in assets)
         {
-            requests.Add(asset.EndsWith(PackageExtension, StringComparison.OrdinalIgnoreCase) ? $"include,{FindPackage(asset)}" : asset);
+            if (asset.EndsWith(PackageExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                requests.Add($"include,{FindPackage(asset)}");
+            }
+            else if (IsList(asset))
+            {
+                requests.Add($"#include \"{Path.GetFullPath(asset)}\"");
+            }
+            else
+            {
+                requests.Add(asset);
+            }
         }
 
-        if (zoneClass == null && requests.Any(request => request.StartsWith("include,", StringComparison.OrdinalIgnoreCase)))
+        if (zoneClass == null && requests.Any(request => request.StartsWith("include,", StringComparison.OrdinalIgnoreCase) || request.StartsWith('#')))
         {
             zoneClass = PackageClass;
         }
@@ -26,6 +38,11 @@ internal sealed class AssetRequests(string sdk, string project)
         }
 
         return requests;
+    }
+
+    public static bool IsList(string asset)
+    {
+        return !asset.Contains(',') && asset.EndsWith(ListExtension, StringComparison.OrdinalIgnoreCase);
     }
 
     private string FindPackage(string name)

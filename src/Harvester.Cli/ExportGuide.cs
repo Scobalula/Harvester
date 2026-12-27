@@ -8,11 +8,13 @@ internal sealed class ExportGuide
 {
     private const string PackageChoice = "A package (.zpkg)";
     private const string AssetChoice   = "A model, weapon, effect or other asset";
+    private const string LinesChoice   = "Lines from a zone file, like xmodel,john";
     private const string OpenChoice    = "Open the folder";
     private const string AgainChoice   = "Export something else";
     private const string QuitChoice    = "Quit";
     private const string SearchChoice  = "Search again";
     private const int PageSize         = 15;
+    private const int PasteDelay       = 100;
 
     public int Run()
     {
@@ -90,8 +92,9 @@ internal sealed class ExportGuide
         var assets    = new List<string>();
         do
         {
-            assets.Add(AskAsset(content));
-            Console.WriteLine($"Added {assets[^1]}");
+            var added = AskAssets(content);
+            assets.AddRange(added);
+            Console.WriteLine(added.Count == 1 ? $"Added {added[0]}" : $"Added {added.Count} assets");
         }
         while (AnsiConsole.Prompt(new ConfirmationPrompt("Add something else to this pack?") { DefaultValue = false }));
 
@@ -114,14 +117,41 @@ internal sealed class ExportGuide
         return directory;
     }
 
-    private static string AskAsset(CustomContent content)
+    private static IReadOnlyList<string> AskAssets(CustomContent content)
     {
         var packages = content.FindPackages();
-        if (packages.Count > 0 && Choose("What do you want to export?", [PackageChoice, AssetChoice]) == PackageChoice)
+        string kind  = Choose("What do you want to export?", packages.Count > 0 ? [PackageChoice, AssetChoice, LinesChoice] : [AssetChoice, LinesChoice]);
+        if (kind == PackageChoice)
         {
-            return Choose("Which package? You can type to search.", packages);
+            return [Choose("Which package? You can type to search.", packages)];
         }
 
+        return kind == LinesChoice ? AskLines() : [AskAsset(content)];
+    }
+
+    private static IReadOnlyList<string> AskLines()
+    {
+        AnsiConsole.WriteLine("Paste or type the lines, then press Enter on an empty line.");
+        var lines = new List<string>();
+        while (true)
+        {
+            string line = (Console.ReadLine() ?? string.Empty).Split("//")[0].Trim();
+            if (line.Length > 0)
+            {
+                lines.Add(line);
+                continue;
+            }
+
+            Thread.Sleep(PasteDelay);
+            if (lines.Count > 0 && !Console.KeyAvailable)
+            {
+                return lines;
+            }
+        }
+    }
+
+    private static string AskAsset(CustomContent content)
+    {
         while (true)
         {
             string text = AnsiConsole.Prompt(new TextPrompt<string>("Type part of its name:"));

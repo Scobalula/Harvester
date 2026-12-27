@@ -12,6 +12,6 @@ public sealed class ListSettings : HarvestSettings
     /// Gets the assets to list.
     /// </summary>
     [CommandArgument(0, "<assets>")]
-    [Description("Assets as type,name or .zpkg packages.")]
+    [Description("Assets as type,name, .zpkg packages or .txt lists of assets.")]
     public string[] Assets { get; init; } = [];
 }

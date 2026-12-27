@@ -34,7 +34,7 @@ public abstract class HarvestSettings : CommandSettings
     /// Gets the zone class that supplies the ignore lists.
     /// </summary>
     [CommandOption("--class <NAME>")]
-    [Description("Zone class that supplies the ignore lists. Packages use zm_mod_level.")]
+    [Description("Zone class that supplies the ignore lists. Packages and lists use zm_mod_level.")]
     public string? Class { get; init; }
 
     /// <summary>
