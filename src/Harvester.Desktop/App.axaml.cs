@@ -34,10 +34,13 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var main           = new MainViewModel();
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainViewModel()
+                DataContext = main
             };
+
+            _ = main.CheckForUpdate();
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -8,6 +8,8 @@ Open `Harvester.exe`, tick what you want to export and press Export.
 
 ![The Harvester window](assets/screenshot.png)
 
+It checks GitHub for a newer version when it opens.
+
 It also works from a terminal:
 
 ```

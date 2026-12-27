@@ -44,6 +44,15 @@ public sealed class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Gets the newer release, or null if there is none.
+    /// </summary>
+    public AppRelease? Update
+    {
+        get;
+        private set => Set(ref field, value);
+    }
+
+    /// <summary>
     /// Opens the SDK set by the Mod Tools if there is one.
     /// </summary>
     public MainViewModel()
@@ -74,5 +83,14 @@ public sealed class MainViewModel : ObservableObject
         Pack    = new PackViewModel(sdk, catalogue);
         Library = new LibraryViewModel(sdk, catalogue, Pack);
         _ = Library.Refresh();
+    }
+
+    /// <summary>
+    /// Looks for a newer release.
+    /// </summary>
+    /// <returns>A task that ends when the check is done.</returns>
+    public async Task CheckForUpdate()
+    {
+        Update = await AppRelease.FindNewer();
     }
 }

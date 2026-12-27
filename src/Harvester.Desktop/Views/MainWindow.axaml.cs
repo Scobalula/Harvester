@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Harvester.Desktop.ViewModels;
@@ -24,6 +25,11 @@ public partial class MainWindow : Window
         {
             ((MainViewModel)DataContext!).Open(folder);
         }
+    }
+
+    private void OnUpdate(object? sender, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo(((MainViewModel)DataContext!).Update!.Url) { UseShellExecute = true });
     }
 
     private void OnMinimize(object? sender, RoutedEventArgs e)
