@@ -105,6 +105,7 @@ internal sealed class ResolutionReport
         WriteErrors("Unreadable assets", _resolution.Invalid.Select(invalid => new ReportLine($"{invalid.Key}", invalid.Value)));
         WriteErrors("Missing files", _missingFiles.GroupBy(file => file.Path, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(GetRelativePath(group.Key), DescribeUsers(group.Select(file => $"{file.Owner}")))));
 
+        WriteWarnings("Lines skipped", _resolution.SkippedLines.Select(line => new ReportLine(line.Text, DescribeSkipped(line))));
         WriteWarnings("Missing shaders", _resolution.MissingShaders.GroupBy(shader => shader.Name, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(group.Key, DescribeUsers(group.Select(shader => shader.Techset)))));
         WriteWarnings("Missing assets the linker allows", _resolution.MissingOptional.Select(asset => new ReportLine($"{asset}", DescribeUsers(_users[asset]))));
         if (_exported != null)
@@ -129,6 +130,11 @@ internal sealed class ResolutionReport
         }
 
         return new ReportLine(text, status == StockStatus.Custom ? string.Empty : $"{status}");
+    }
+
+    private string DescribeSkipped(SkippedLine line)
+    {
+        return line.Source == null ? line.Reason : $"{line.Reason}  {GetRelativePath(line.Source)}";
     }
 
     private static string DescribeUsers(IEnumerable<string> users)

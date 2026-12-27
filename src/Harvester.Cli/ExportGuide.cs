@@ -98,7 +98,7 @@ internal sealed class ExportGuide
         }
         while (AnsiConsole.Prompt(new ConfirmationPrompt("Add something else to this pack?") { DefaultValue = false }));
 
-        string name = Path.GetFileNameWithoutExtension(assets[0].Split(',')[^1]);
+        string name = assets.Select(asset => Path.GetFileNameWithoutExtension(asset.Split(',')[^1])).FirstOrDefault(part => part.Length > 0, "pack");
         assets.AddRange(AskSounds(content, name));
 
         string directory = AskDirectory(new PackExporter(sdk, catalogue), name);
@@ -110,7 +110,7 @@ internal sealed class ExportGuide
         report.WriteIssues();
         if (report.IsEmpty)
         {
-            AnsiConsole.MarkupLine("[yellow]Nothing was exported, because everything it uses comes with the game.[/]");
+            AnsiConsole.MarkupLine("[yellow]Nothing was exported, because no custom content was found.[/]");
             return null;
         }
 

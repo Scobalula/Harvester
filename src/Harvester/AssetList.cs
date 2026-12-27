@@ -16,6 +16,7 @@ internal sealed class AssetList(string sdk, string project, string language)
 
     public IReadOnlySet<string> BundleTypes => _bundleTypes;
     public IReadOnlyList<SourceFile> Packages => _zones.Packages;
+    public IReadOnlyList<SkippedLine> Skipped => _zones.Skipped;
 
     public IEnumerable<Asset> Read(IEnumerable<string> lines)
     {
@@ -40,11 +41,6 @@ internal sealed class AssetList(string sdk, string project, string language)
                 continue;
             }
 
-            if (parts.Length < 2 || parts.Take(2).Any(string.IsNullOrEmpty))
-            {
-                throw new FormatException($"Expected type,name for '{line}'.");
-            }
-
             string type = parts[0].ToLowerInvariant();
             string name = parts[1];
             if (UnusedDirectives.Contains(type))
@@ -62,16 +58,17 @@ internal sealed class AssetList(string sdk, string project, string language)
             }
             else if (type == "ignore_missing_shipped")
             {
-                Load(name, _shipped);
+                Load(line, name, _shipped);
             }
             else if (type is "ignore" or "ignore_permanent")
             {
                 if (type == "ignore" && name.Equals("core_dev", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new FormatException("The linker does not allow ignoring core_dev.");
+                    _zones.Skip(line, null, "The linker does not allow ignoring core_dev");
+                    continue;
                 }
 
-                Load(name, _ignored);
+                Load(line, name, _ignored);
             }
             else
             {
@@ -100,7 +97,7 @@ internal sealed class AssetList(string sdk, string project, string language)
         return list.Contains(asset) || (BundleTypes.Contains(asset.Type) && list.Contains(new Asset("scriptbundle", asset.Name)));
     }
 
-    private void Load(string zone, HashSet<Asset> target)
+    private void Load(string line, string zone, HashSet<Asset> target)
     {
         foreach (string locale in new[] { language, "all" }.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -112,14 +109,14 @@ internal sealed class AssetList(string sdk, string project, string language)
                     continue;
                 }
 
-                foreach (string line in File.ReadLines(path))
+                foreach (string entry in File.ReadLines(path))
                 {
-                    if (line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    if (entry.TrimStart().StartsWith("//", StringComparison.Ordinal))
                     {
                         continue;
                     }
 
-                    string[] parts = line.Split(',', 2, StringSplitOptions.TrimEntries);
+                    string[] parts = entry.Split(',', 2, StringSplitOptions.TrimEntries);
                     if (parts.Length == 2 && parts.All(part => part.Length > 0))
                     {
                         target.Add(new Asset(parts[0], parts[1]));
@@ -130,6 +127,6 @@ internal sealed class AssetList(string sdk, string project, string language)
             }
         }
 
-        throw new FileNotFoundException($"Cannot find the asset list for '{zone}'.");
+        _zones.Skip(line, null, "Cannot find its asset list");
     }
 }

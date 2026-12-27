@@ -27,4 +27,9 @@ public sealed record Resolution(IReadOnlyList<GdtSource> Definitions, IReadOnlyL
     /// Custom shaders without source, which the SDK does not ship compiled.
     /// </summary>
     public IReadOnlyList<MissingShader> MissingShaders { get; init; } = [];
+
+    /// <summary>
+    /// Zone lines that could not be used.
+    /// </summary>
+    public IReadOnlyList<SkippedLine> SkippedLines { get; init; } = [];
 }

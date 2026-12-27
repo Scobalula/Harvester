@@ -4,17 +4,17 @@ internal sealed class ZoneSources(string sdk, string project)
 {
     private const int MaximumDepth = 32;
 
-    private static readonly HashSet<string> Defines = ["PC", "ZONENAME", "XFILE_VERSION"];
-    private readonly Queue<SourceFile> _queued      = new();
-    private readonly List<SourceFile> _packages     = [];
+    private readonly HashSet<string> _defines   = ["PC", "ZONENAME", "XFILE_VERSION"];
+    private readonly Queue<SourceFile> _queued  = new();
+    private readonly List<SourceFile> _packages = [];
+    private readonly List<SkippedLine> _skipped = [];
 
     public IReadOnlyList<SourceFile> Packages => _packages;
+    public IReadOnlyList<SkippedLine> Skipped => _skipped;
 
     public void Queue(Asset owner, string include)
     {
-        string name = Path.ChangeExtension(include, ".zpkg");
-        string path = Find(null, name) ?? Path.Combine(sdk, "share", "zone_source", name);
-        _queued.Enqueue(new SourceFile(owner, Path.GetFullPath(path), false));
+        _queued.Enqueue(new SourceFile(owner, FindPackage(null, Path.ChangeExtension(include, ".zpkg")), false));
     }
 
     public IEnumerable<string> ReadQueued()
@@ -38,6 +38,11 @@ internal sealed class ZoneSources(string sdk, string project)
     public IEnumerable<string> Expand(IEnumerable<string> lines)
     {
         return Expand(lines, null, 0);
+    }
+
+    public void Skip(string line, string? source, string reason)
+    {
+        _skipped.Add(new SkippedLine(line, source, reason));
     }
 
     private IEnumerable<string> ReadFile(string path, int depth)
@@ -64,15 +69,28 @@ internal sealed class ZoneSources(string sdk, string project)
             if (line[0] == '#')
             {
                 string[] directive = line[1..].Split((char[]?)null, 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                string name     = directive.FirstOrDefault() ?? string.Empty;
                 string argument = directive.Length > 1 ? directive[1] : string.Empty;
-                if (ReadCondition(directive.FirstOrDefault(), argument, conditions) || conditions.Contains(false))
+                if (name == "if")
+                {
+                    if (!conditions.Contains(false))
+                    {
+                        Skip(line, source, "#if is not supported, so its assets were kept");
+                    }
+
+                    conditions.Push(true);
+                    continue;
+                }
+
+                if (ReadCondition(name, argument, conditions) || conditions.Contains(false))
                 {
                     continue;
                 }
 
-                if (directive.FirstOrDefault() != "include")
+                if (name != "include")
                 {
-                    throw new InvalidDataException($"Unsupported zone directive '{line}' in '{source}'.");
+                    ReadDefine(name, argument, line, source);
+                    continue;
                 }
 
                 foreach (string included in ReadFile(FindRequired(source, argument.Trim('"', '<', '>')), depth + 1))
@@ -90,16 +108,26 @@ internal sealed class ZoneSources(string sdk, string project)
 
             string[] parts = line.Split(',', StringSplitOptions.TrimEntries);
             string type = parts[0].ToLowerInvariant();
-            if (type is not ("include" or ">class") || parts.Length < 2 || parts[1].Length == 0)
+            if (parts.Length < 2 || type.Length == 0 || parts[1].Length == 0)
+            {
+                Skip(line, source, "Expected type,name");
+                continue;
+            }
+
+            if (type is not ("include" or ">class"))
             {
                 yield return line;
                 continue;
             }
 
-            string path = FindRequired(source, parts[1] + (type == "include" ? ".zpkg" : ".class"));
+            string path = type == "include" ? FindPackage(source, parts[1] + ".zpkg") : FindRequired(source, parts[1] + ".class");
             if (type == "include")
             {
                 _packages.Add(new SourceFile(new Asset(type, parts[1]), path, false));
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
             }
 
             foreach (string included in ReadFile(path, depth + 1))
@@ -109,16 +137,28 @@ internal sealed class ZoneSources(string sdk, string project)
         }
     }
 
-    private static bool ReadCondition(string? directive, string argument, Stack<bool> conditions)
+    private void ReadDefine(string directive, string argument, string line, string? source)
     {
-        if (directive == "if")
+        string name = argument.Split((char[]?)null, 2)[0];
+        if (directive == "define")
         {
-            throw new InvalidDataException($"Unsupported zone condition '#if {argument}'.");
+            _defines.Add(name);
         }
+        else if (directive == "undef")
+        {
+            _defines.Remove(name);
+        }
+        else
+        {
+            Skip(line, source, "Unknown directive");
+        }
+    }
 
+    private bool ReadCondition(string directive, string argument, Stack<bool> conditions)
+    {
         if (directive is "ifdef" or "ifndef")
         {
-            conditions.Push(Defines.Contains(argument) == (directive == "ifdef"));
+            conditions.Push(_defines.Contains(argument) == (directive == "ifdef"));
             return true;
         }
 
@@ -147,6 +187,11 @@ internal sealed class ZoneSources(string sdk, string project)
         }
 
         return text;
+    }
+
+    private string FindPackage(string? source, string name)
+    {
+        return Find(source, name) ?? Path.GetFullPath(Path.Combine(sdk, "share", "zone_source", name));
     }
 
     private string FindRequired(string? source, string name)

@@ -62,9 +62,9 @@ internal sealed class SoundZoneAsset(SourcePaths paths) : FileAsset
 
             string path = paths.FindSoundTable(folder, filename);
             linked.Enqueue(new SourceFile(file.Owner, path, false));
-            if (folder == "aliases" && File.Exists(path))
+            if (File.Exists(path))
             {
-                SoundAliasAsset.ReadAliases(file.Owner, path, references);
+                references.AddRange(SoundTable.Read(path).SelectMany(row => row.GetReferences()));
             }
         }
 

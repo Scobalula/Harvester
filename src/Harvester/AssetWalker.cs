@@ -67,7 +67,8 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
         {
             FileReferences = _fileReferences.Distinct().ToArray(),
             Invalid        = _invalid,
-            MissingShaders = _missingShaders
+            MissingShaders = _missingShaders,
+            SkippedLines   = lists.Skipped.Distinct().ToArray()
         };
     }
 
