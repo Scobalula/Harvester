@@ -63,6 +63,15 @@ public sealed class PackViewModel : ObservableObject
     } = AppContext.BaseDirectory;
 
     /// <summary>
+    /// Gets or sets whether to export each item to its own pack, with what they share in another pack.
+    /// </summary>
+    public bool IsSeparate
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    /// <summary>
     /// Gets the new directory the pack is exported to.
     /// </summary>
     public string Target
@@ -270,7 +279,7 @@ public sealed class PackViewModel : ObservableObject
     {
         try
         {
-            Exported = new ExportedPackViewModel(new PackageBuilder(directory), "Ready to build", []);
+            Exported = new ExportedPackViewModel(directory, "Ready to build", []);
             Error    = null;
         }
         catch (Exception error)
@@ -337,11 +346,12 @@ public sealed class PackViewModel : ObservableObject
 
         string[] lines   = GetLines();
         string directory = Target;
+        bool isSeparate  = IsSeparate;
         Error            = null;
         IsExporting      = true;
         try
         {
-            Exported = await Progress.Run((progress, cancellationToken) => WritePack(lines, directory, progress, cancellationToken));
+            Exported = await Progress.Run((progress, cancellationToken) => WritePacks(lines, directory, isSeparate, progress, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -368,18 +378,32 @@ public sealed class PackViewModel : ObservableObject
         return new ResolutionReport(_sdk, _catalogue, new AssetResolver(_sdk, _sdk, "all").Resolve(requests));
     }
 
-    private ExportedPackViewModel WritePack(string[] lines, string directory, IProgress<int> progress, CancellationToken cancellationToken)
+    private Dictionary<string, Resolution> ResolveSeparately(string[] lines, CancellationToken cancellationToken)
     {
-        var report = Resolve(lines);
-        var result = WriteFiles(report.Resolution, directory, progress, cancellationToken);
-        return new ExportedPackViewModel(new PackageBuilder(directory), "Exported " + Describe(result.Definitions.Count, result.Files.Count), [.. report.Issues, .. report.GetExportIssues(result)]);
+        var resolutions = new Dictionary<string, Resolution>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, assets) in AssetRequests.Separate(lines))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            resolutions.Add(name, Resolve([.. assets]).Resolution);
+        }
+
+        return resolutions;
     }
 
-    private ExportResult WriteFiles(Resolution resolution, string directory, IProgress<int> progress, CancellationToken cancellationToken)
+    private ExportedPackViewModel WritePacks(string[] lines, string directory, bool isSeparate, IProgress<int> progress, CancellationToken cancellationToken)
+    {
+        var report = Resolve(lines);
+        var packs  = WriteFiles(directory, exporter => isSeparate ? exporter.ExportSeparately(ResolveSeparately(lines, cancellationToken), directory, progress, cancellationToken) : [exporter.Export(report.Resolution, directory, progress, cancellationToken)]);
+
+        string text = Describe(packs.Sum(pack => pack.Definitions.Count), packs.Sum(pack => pack.Files.Count));
+        return new ExportedPackViewModel(directory, isSeparate ? $"Exported {packs.Count} packs, {text}" : $"Exported {text}", [.. report.Issues, .. report.GetExportIssues(packs)]);
+    }
+
+    private IReadOnlyList<ExportResult> WriteFiles(string directory, Func<PackExporter, IReadOnlyList<ExportResult>> export)
     {
         try
         {
-            return new PackExporter(_sdk, _catalogue).Export(resolution, directory, progress, cancellationToken);
+            return export(new PackExporter(_sdk, _catalogue));
         }
         catch (OperationCanceledException) when (Directory.Exists(directory))
         {

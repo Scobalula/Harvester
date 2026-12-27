@@ -12,6 +12,6 @@ public sealed class BuildSettings : CommandSettings
     /// Gets the pack folder to build.
     /// </summary>
     [CommandArgument(0, "<pack>")]
-    [Description("Folder of an exported pack. Files next to its folders describe it, such as package.json, README.md and LICENSE.txt.")]
+    [Description("Folder of an exported pack, or of packs exported with --separate. Files next to its folders describe it, such as package.json, README.md and LICENSE.txt.")]
     public string Pack { get; init; } = string.Empty;
 }

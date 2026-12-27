@@ -43,6 +43,18 @@ public sealed class PackageBuilder
     }
 
     /// <summary>
+    /// Finds the packs in a folder.
+    /// </summary>
+    /// <param name="directory">A pack folder, or a folder of packs that were exported separately.</param>
+    /// <returns>The builder of each pack.</returns>
+    public static IReadOnlyList<PackageBuilder> Find(string directory)
+    {
+        var pack     = new PackageBuilder(directory);
+        var separate = Directory.EnumerateDirectories(pack.PackDirectory).Select(folder => new PackageBuilder(folder)).ToList();
+        return separate.Count > 0 && separate.All(builder => File.Exists(builder.InfoPath)) ? separate : [pack];
+    }
+
+    /// <summary>
     /// Writes the package, replacing an earlier build. Adds a package.json named after the folder if there is none.
     /// </summary>
     /// <param name="progress">Receives the percentage that is done.</param>

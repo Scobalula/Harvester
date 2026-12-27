@@ -10,8 +10,23 @@ public sealed class ExportCommand : HarvestCommand<ExportSettings>
     /// <inheritdoc/>
     public override int Execute(CommandContext context, ExportSettings settings, CancellationToken cancellationToken)
     {
-        var report = Resolve(settings, settings.Arguments[..^1]);
-        report.Export(Path.GetFullPath(settings.Arguments[^1]));
+        string[] assets  = settings.Arguments[..^1];
+        string directory = Path.GetFullPath(settings.Arguments[^1]);
+        var report       = Resolve(settings, assets);
+        if (settings.Verbose)
+        {
+            report.WriteDetails();
+        }
+
+        if (settings.IsSeparate)
+        {
+            report.ExportSeparately(AssetRequests.Separate(assets).ToDictionary(pack => pack.Key, pack => Resolve(settings, pack.Value).Resolution, StringComparer.OrdinalIgnoreCase), directory);
+        }
+        else
+        {
+            report.Export(directory);
+        }
+
         report.WriteIssues();
         return report.ExitCode;
     }

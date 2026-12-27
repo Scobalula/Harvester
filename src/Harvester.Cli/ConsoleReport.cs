@@ -12,7 +12,9 @@ internal sealed class ConsoleReport
     private readonly ResolutionReport _report;
     private readonly IAnsiConsole _errors = AnsiConsole.Create(new AnsiConsoleSettings { Out = new AnsiConsoleOutput(Console.Error) });
 
-    private ExportResult? _exported;
+    private IReadOnlyList<ExportResult> _exported = [];
+
+    public Resolution Resolution => _report.Resolution;
 
     public int ExitCode => _report.IsIncomplete ? 2 : 0;
 
@@ -25,9 +27,14 @@ internal sealed class ConsoleReport
 
     public void Export(string directory)
     {
-        _exported = new PackExporter(_sdk, _catalogue).Export(_report.Resolution, directory, new Progress<int>(), CancellationToken.None);
-        AnsiConsole.MarkupLineInterpolated($"[green]{Path.GetFileName(Path.TrimEndingDirectorySeparator(directory))}[/]");
-        Console.WriteLine($"  {_exported.Definitions.Count} definitions, {_exported.Files.Count} files exported to {directory}");
+        _exported = [new PackExporter(_sdk, _catalogue).Export(Resolution, directory, new Progress<int>(), CancellationToken.None)];
+        WriteExported();
+    }
+
+    public void ExportSeparately(IReadOnlyDictionary<string, Resolution> packs, string directory)
+    {
+        _exported = new PackExporter(_sdk, _catalogue).ExportSeparately(packs, directory, new Progress<int>(), CancellationToken.None);
+        WriteExported();
     }
 
     public void WriteDetails()
@@ -83,15 +90,21 @@ internal sealed class ConsoleReport
     public void WriteIssues()
     {
         WriteIssues(_report.Issues);
-        if (_exported != null)
-        {
-            WriteIssues(_report.GetExportIssues(_exported));
-        }
+        WriteIssues(_report.GetExportIssues(_exported));
 
         if (_report.IsIncomplete)
         {
             Console.Error.WriteLine();
             _errors.MarkupLine($"[red]Incomplete:[/] {_report.Resolution.Missing.Count} not found, {_report.Resolution.Invalid.Count} unreadable, {_report.MissingFiles.Count} missing files");
+        }
+    }
+
+    private void WriteExported()
+    {
+        foreach (var pack in _exported)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[green]{Path.GetFileName(pack.Directory)}[/]");
+            Console.WriteLine($"  {pack.Definitions.Count} definitions, {pack.Files.Count} files exported to {pack.Directory}");
         }
     }
 

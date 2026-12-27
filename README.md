@@ -16,11 +16,14 @@ It also works from a terminal:
 Harvester export xmodel,my_model D:\Packs\my_pack
 Harvester export my_package.zpkg soundalias,my_sounds.csv D:\Packs\my_pack
 Harvester export assets.txt D:\Packs\my_pack
+Harvester export --separate first.zpkg second.zpkg D:\Packs\my_packs
 Harvester build D:\Packs\my_pack
 Harvester list xmodel,my_model
 ```
 
 `export` writes the assets to a new folder. `build` turns that folder into a zip. `list` only shows the assets.
+
+`--separate`, or Separate packs in the window, exports each asset or package to its own pack. What they share goes in a `_shared` pack, which people need as well. Export packs that share content together.
 
 `assets.txt` has one asset per line:
 

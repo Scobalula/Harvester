@@ -10,7 +10,11 @@ public sealed class BuildCommand : Command<BuildSettings>
     /// <inheritdoc/>
     public override int Execute(CommandContext context, BuildSettings settings, CancellationToken cancellationToken)
     {
-        BuildReport.Build(new PackageBuilder(settings.Pack), cancellationToken);
+        foreach (var builder in PackageBuilder.Find(settings.Pack))
+        {
+            BuildReport.Build(builder, cancellationToken);
+        }
+
         return 0;
     }
 }

@@ -260,12 +260,18 @@
   <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="#4CFFFFFF" Background="{StaticResource InputBrush}">
-          <Path Name="Mark" Data="M 3,7 L 6,10 L 11,4" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="2" IsVisible="False" />
-        </Border>
+        <Grid ColumnDefinitions="Auto,Auto" Background="Transparent">
+          <Border Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="#4CFFFFFF" Background="{StaticResource InputBrush}">
+            <Path Name="Mark" Data="M 3,7 L 6,10 L 11,4" Stroke="{StaticResource OnAccentBrush}" StrokeThickness="2" IsVisible="False" />
+          </Border>
+          <ContentPresenter Grid.Column="1" Margin="8,0,0,0" Content="{TemplateBinding Content}" IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
       </ControlTemplate>
     </Setter>
 
+    <Style Selector="^:focus-visible /template/ Border#Box">
+      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    </Style>
     <Style Selector="^:checked /template/ Border#Box">
       <Setter Property="Background" Value="{StaticResource AccentBrush}" />
       <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />

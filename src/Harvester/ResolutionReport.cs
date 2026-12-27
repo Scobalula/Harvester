@@ -1,3 +1,4 @@
+using Harvester.Gdt;
 using Harvester.Stock;
 
 namespace Harvester;
@@ -64,18 +65,29 @@ public sealed class ResolutionReport
     }
 
     /// <summary>
-    /// Describes what an export replaces or leaves out.
+    /// Describes what an export replaces, changes or leaves out.
     /// </summary>
-    /// <param name="exported">The result of exporting the resolution.</param>
+    /// <param name="packs">The exported packs.</param>
     /// <returns>The sections that have lines.</returns>
-    public IReadOnlyList<ReportSection> GetExportIssues(ExportResult exported)
+    public IReadOnlyList<ReportSection> GetExportIssues(IReadOnlyList<ExportResult> packs)
     {
         return RemoveEmpty(
         [
-            new ReportSection("Replaces stock files", false, exported.ModifiedFiles.Select(path => new ReportLine(string.Empty, GetRelativePath(path), string.Empty)).ToList()),
-            new ReportSection("Edited stock definitions left out", false, exported.OmittedDefinitions.Select(source => new ReportLine(source.Entry.Gdf, source.Entry.Name, $"{GetRelativePath(source.Entry.SourcePath)}:{source.StartLine}")).ToList()),
-            new ReportSection("Files left out, cannot tell if they are stock", false, exported.OmittedFiles.Select(path => new ReportLine(string.Empty, GetRelativePath(path), string.Empty)).ToList())
+            new ReportSection("Replaces stock files", false, DescribePaths(packs.SelectMany(pack => pack.ModifiedFiles))),
+            new ReportSection("Taken out of stock GDTs", false, DescribeSources(packs.SelectMany(pack => pack.ExtractedDefinitions))),
+            new ReportSection("Edited stock definitions left out", false, DescribeSources(packs.SelectMany(pack => pack.OmittedDefinitions))),
+            new ReportSection("Files left out, cannot tell if they are stock", false, DescribePaths(packs.SelectMany(pack => pack.OmittedFiles)))
         ]);
+    }
+
+    private List<ReportLine> DescribePaths(IEnumerable<string> paths)
+    {
+        return paths.Select(path => new ReportLine(string.Empty, GetRelativePath(path), string.Empty)).ToList();
+    }
+
+    private List<ReportLine> DescribeSources(IEnumerable<GdtSource> sources)
+    {
+        return sources.Select(source => new ReportLine(source.Entry.Gdf, source.Entry.Name, $"{GetRelativePath(source.Entry.SourcePath)}:{source.StartLine}")).ToList();
     }
 
     private IReadOnlyList<ReportSection> FindIssues()

@@ -1,16 +1,21 @@
 namespace Harvester.Desktop.ViewModels;
 
 /// <summary>
-/// A pack folder that can be built into one file.
+/// A pack folder, or a folder of separate packs, that can be built.
 /// </summary>
 public sealed class ExportedPackViewModel : ObservableObject
 {
-    private readonly PackageBuilder _builder;
+    private readonly IReadOnlyList<PackageBuilder> _builders;
 
     /// <summary>
-    /// Gets the pack folder.
+    /// Gets the folder that was exported or opened.
     /// </summary>
-    public string Directory => _builder.PackDirectory;
+    public string Directory { get; }
+
+    /// <summary>
+    /// Gets whether there is only one pack.
+    /// </summary>
+    public bool IsSingle => _builders.Count == 1;
 
     /// <summary>
     /// Gets what is missing from the pack or was left out.
@@ -94,16 +99,17 @@ public sealed class ExportedPackViewModel : ObservableObject
     /// <summary>
     /// Reads the details of a pack.
     /// </summary>
-    /// <param name="builder">The builder of the pack.</param>
+    /// <param name="directory">The pack folder, or a folder of separate packs.</param>
     /// <param name="status">What was exported, or that the pack was opened.</param>
     /// <param name="issues">What is missing from the pack or was left out.</param>
-    public ExportedPackViewModel(PackageBuilder builder, string status, IReadOnlyList<ReportSection> issues)
+    public ExportedPackViewModel(string directory, string status, IReadOnlyList<ReportSection> issues)
     {
-        _builder = builder;
-        Status   = status;
-        Issues   = ReportRow.Create(issues);
+        _builders = PackageBuilder.Find(directory);
+        Directory = Path.GetFullPath(directory);
+        Status    = status;
+        Issues    = ReportRow.Create(issues);
 
-        var info    = File.Exists(builder.InfoPath) ? PackageInfo.Read(builder.InfoPath) : new PackageInfo { Name = Path.GetFileName(Directory), Version = "1.0" };
+        var info    = ReadInfo(_builders[0]);
         Name        = info.Name;
         Version     = info.Version ?? string.Empty;
         Author      = info.Author ?? string.Empty;
@@ -117,20 +123,13 @@ public sealed class ExportedPackViewModel : ObservableObject
     /// <returns>A task that ends when the package is written.</returns>
     public async Task Build()
     {
-        var info = new PackageInfo
-        {
-            Name        = Name.Trim(),
-            Version     = GetText(Version),
-            Author      = GetText(Author),
-            Description = GetText(Description),
-            Website     = GetText(Website)
-        };
+        var packages = _builders.ToDictionary(builder => builder, CreateInfo);
 
         Error      = null;
         IsBuilding = true;
         try
         {
-            Status = await Progress.Run((progress, cancellationToken) => WritePackage(info, progress, cancellationToken));
+            Status = await Progress.Run((progress, cancellationToken) => WritePackages(packages, progress, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -146,11 +145,33 @@ public sealed class ExportedPackViewModel : ObservableObject
         }
     }
 
-    private string WritePackage(PackageInfo info, IProgress<int> progress, CancellationToken cancellationToken)
+    private static PackageInfo ReadInfo(PackageBuilder builder)
     {
-        info.Write(_builder.InfoPath);
-        _builder.Build(progress, cancellationToken);
-        return $"Built {Path.GetFileName(_builder.OutputPath)}, {new FileInfo(_builder.OutputPath).Length / 1048576.0:N1} MB";
+        return File.Exists(builder.InfoPath) ? PackageInfo.Read(builder.InfoPath) : new PackageInfo { Name = Path.GetFileName(builder.PackDirectory), Version = "1.0" };
+    }
+
+    private PackageInfo CreateInfo(PackageBuilder builder)
+    {
+        var info = ReadInfo(builder) with
+        {
+            Version = GetText(Version),
+            Author  = GetText(Author),
+            Website = GetText(Website)
+        };
+
+        return IsSingle ? info with { Name = Name.Trim(), Description = GetText(Description) } : info;
+    }
+
+    private string WritePackages(Dictionary<PackageBuilder, PackageInfo> packages, IProgress<int> progress, CancellationToken cancellationToken)
+    {
+        for (int i = 0; i < _builders.Count; i++)
+        {
+            packages[_builders[i]].Write(_builders[i].InfoPath);
+            _builders[i].Build(new PartialProgress(progress, i, _builders.Count), cancellationToken);
+        }
+
+        string built = IsSingle ? Path.GetFileName(_builders[0].OutputPath) : $"{_builders.Count} packs";
+        return $"Built {built}, {_builders.Sum(builder => new FileInfo(builder.OutputPath).Length) / 1048576.0:N1} MB";
     }
 
     private static string? GetText(string text)

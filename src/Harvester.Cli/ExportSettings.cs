@@ -13,8 +13,15 @@ public sealed class ExportSettings : HarvestSettings
     /// Gets the assets followed by the directory to export to.
     /// </summary>
     [CommandArgument(0, "<assets>")]
-    [Description("Assets as type,name, .zpkg packages or .txt lists of assets, followed by a new directory to export to. The directory names the GDT.")]
+    [Description("Assets as type,name, .zpkg packages or .txt lists of assets, followed by a new directory to export to.")]
     public string[] Arguments { get; init; } = [];
+
+    /// <summary>
+    /// Gets whether to export each asset to its own pack.
+    /// </summary>
+    [CommandOption("--separate")]
+    [Description("Export each asset to its own pack, with what they share in another pack.")]
+    public bool IsSeparate { get; init; }
 
     /// <inheritdoc/>
     public override ValidationResult Validate()

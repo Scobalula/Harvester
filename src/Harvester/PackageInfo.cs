@@ -7,7 +7,7 @@ namespace Harvester;
 /// <summary>
 /// Describes a package. Stored as package.json in the pack folder.
 /// </summary>
-public sealed class PackageInfo
+public sealed record PackageInfo
 {
     private static readonly PackageInfoContext Context = new(new JsonSerializerOptions
     {

@@ -7,7 +7,7 @@
   <ContentControl Theme="{StaticResource Card}">
     <Panel>
       <Grid RowDefinitions="Auto,*,Auto" IsVisible="{Binding Exported, Converter={x:Static ObjectConverters.IsNull}}">
-        <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto" RowSpacing="8" Margin="12">
+        <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" Margin="12">
           <TextBlock Classes="label" Text="Name" />
           <TextBox Grid.Column="1" AutomationProperties.Name="Name" PlaceholderText="{Binding TargetName}" Text="{Binding Name}" />
           <TextBlock Grid.Row="1" Classes="label" Text="Folder" />
@@ -16,6 +16,7 @@
               <Button Classes="inline" Content="Browse" Click="OnChooseFolder" />
             </TextBox.InnerRightContent>
           </TextBox>
+          <CheckBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Content="Separate packs" IsChecked="{Binding IsSeparate}" />
         </Grid>
 
         <TabControl Grid.Row="1">

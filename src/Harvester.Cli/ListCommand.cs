@@ -11,7 +11,11 @@ public sealed class ListCommand : HarvestCommand<ListSettings>
     public override int Execute(CommandContext context, ListSettings settings, CancellationToken cancellationToken)
     {
         var report = Resolve(settings, settings.Assets);
-        if (!settings.Verbose)
+        if (settings.Verbose)
+        {
+            report.WriteDetails();
+        }
+        else
         {
             report.WriteCustomContent();
         }

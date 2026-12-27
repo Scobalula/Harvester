@@ -18,12 +18,6 @@ public abstract class HarvestCommand<TSettings> : Command<TSettings> where TSett
         }
 
         var requests = new AssetRequests(sdk, project).Read(assets, settings.Class);
-        var report   = new ConsoleReport(sdk, project, settings.Language, requests);
-        if (settings.Verbose)
-        {
-            report.WriteDetails();
-        }
-
-        return report;
+        return new ConsoleReport(sdk, project, settings.Language, requests);
     }
 }
