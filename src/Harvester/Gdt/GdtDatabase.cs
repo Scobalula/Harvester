@@ -84,7 +84,6 @@ public sealed class GdtDatabase : IDisposable
         {
             case "scriptbundle":
             case "weapon":
-            case "weaponfull":
                 var candidates = asset.Type == "scriptbundle" ? bundleTypes : WeaponTypes;
                 foreach (string type in candidates)
                 {

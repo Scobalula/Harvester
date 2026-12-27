@@ -5,16 +5,11 @@ namespace Harvester.Definitions;
 internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) : AttachmentDefinition(targets)
 {
     private static readonly HashSet<string> AccuracyTypes = ["bullet", "projectile", "gas"];
+    private static readonly HashSet<string> LinkedWeapons = ["altweapon", "dualwieldweapon", "splitweapon"];
 
     public override DefinitionContents Read(Asset owner, GdtEntry entry)
     {
         var contents = base.Read(owner, entry);
-        if (owner.Type == "weaponfull")
-        {
-            contents.Files.Add(new SourceFile(owner, paths.FindRaw("gamedata/weapons/common/attachmenttable.csv"), true));
-            contents.Files.Add(new SourceFile(owner, paths.FindRaw("gamedata/weapons/common/attachmentmappingstable.csv"), true));
-        }
-
         if (AccuracyTypes.Contains(entry.Text("weaponType")))
         {
             AddGraph(owner, "aivsai", entry.Text("aiVsAiAccuracyGraph"), contents);
@@ -38,6 +33,11 @@ internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) 
     protected override string GetTable(GdtEntry entry)
     {
         return "weapon";
+    }
+
+    protected override string GetTargetName(GdtEntry entry, GdtField field, string target)
+    {
+        return LinkedWeapons.Contains(field.Pattern) ? WeaponName.WithMode(field.Value, WeaponName.GetMode(entry.Name)) : field.Value;
     }
 
     private void AddGraph(Asset owner, string folder, string graph, DefinitionContents contents)

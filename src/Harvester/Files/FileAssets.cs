@@ -26,7 +26,8 @@ internal sealed class FileAssets
             ["soundfile"]            = new SoundFileAsset(paths),
             ["streamerhint"]         = new RawFileAsset(paths, "streamerhints/", ".sth"),
             ["stringtable"]          = new SharedFileAsset(paths),
-            ["ttf"]                  = new SharedFileAsset(paths)
+            ["ttf"]                  = new SharedFileAsset(paths),
+            ["weaponfull"]           = new WeaponFullAsset(paths, database)
         };
     }
 
