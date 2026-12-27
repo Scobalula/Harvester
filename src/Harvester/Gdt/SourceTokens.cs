@@ -38,10 +38,11 @@ internal sealed class SourceTokens(string text, string punctuation, bool semicol
                 continue;
             }
 
-            if (punctuation.Length > 0 && text.AsSpan(_position).StartsWith("/*"))
+            if (punctuation.Length > 0 && (text.AsSpan(_position).StartsWith("/*") || text.AsSpan(_position).StartsWith("/@")))
             {
+                string end = text[_position + 1] + "/";
                 _position += 2;
-                while (_position < text.Length && !text.AsSpan(_position).StartsWith("*/"))
+                while (_position < text.Length && !text.AsSpan(_position).StartsWith(end))
                 {
                     Advance();
                 }
@@ -82,7 +83,7 @@ internal sealed class SourceTokens(string text, string punctuation, bool semicol
             {
                 while (_position < text.Length && !char.IsWhiteSpace(text[_position]) && text[_position] != '"' && !punctuation.Contains(text[_position]))
                 {
-                    if (punctuation.Length > 0 && text[_position] == '/' && _position + 1 < text.Length && text[_position + 1] is '/' or '*')
+                    if (punctuation.Length > 0 && text[_position] == '/' && _position + 1 < text.Length && text[_position + 1] is '/' or '*' or '@')
                     {
                         break;
                     }
