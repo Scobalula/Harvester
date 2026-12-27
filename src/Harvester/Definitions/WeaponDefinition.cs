@@ -8,10 +8,19 @@ internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) 
 
     private static readonly HashSet<string> AccuracyTypes = ["bullet", "projectile", "gas"];
     private static readonly HashSet<string> LinkedWeapons = ["altweapon", "dualwieldweapon", "splitweapon"];
+    private static readonly string[] SharedTables         = ["gamedata/playeranim/playeranimtypes.txt", "gamedata/weapons/common/attachmenttable.csv"];
+
+    private bool _hasSharedTables;
 
     public override DefinitionContents Read(Asset owner, GdtEntry entry)
     {
         var contents = base.Read(owner, entry);
+        if (!_hasSharedTables)
+        {
+            _hasSharedTables = true;
+            contents.Files.AddRange(SharedTables.Select(table => new SourceFile(owner, paths.FindRaw(table), false)));
+        }
+
         if (AccuracyTypes.Contains(entry.Text("weaponType")))
         {
             AddGraph(owner, "aivsai", entry.Text("aiVsAiAccuracyGraph"), contents);
