@@ -12,7 +12,7 @@ public sealed class PackViewModel : ObservableObject
 
     private readonly string _sdk;
     private readonly StockCatalogue _catalogue;
-    private string _summary = string.Empty;
+    private string _summary = Describe(0, 0);
     private int _version;
 
     /// <summary>
@@ -150,6 +150,11 @@ public sealed class PackViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Gets the progress of the export.
+    /// </summary>
+    public ProgressViewModel Progress { get; } = new("Exporting");
+
+    /// <summary>
     /// Gets whether the pack is being exported.
     /// </summary>
     public bool IsExporting
@@ -160,7 +165,6 @@ public sealed class PackViewModel : ObservableObject
             Set(ref field, value);
             Notify(nameof(IsBusy));
             Notify(nameof(CanExport));
-            Notify(nameof(Status));
             Notify(nameof(IsEditable));
         }
     }
@@ -173,18 +177,7 @@ public sealed class PackViewModel : ObservableObject
     /// <summary>
     /// Gets what is happening, or how much is in the pack.
     /// </summary>
-    public string Status
-    {
-        get
-        {
-            if (IsExporting)
-            {
-                return "Exporting...";
-            }
-
-            return IsResolving ? "Reading..." : _summary;
-        }
-    }
+    public string Status => IsResolving ? "Reading..." : _summary;
 
     /// <summary>
     /// Gets whether there is something to export.
@@ -277,7 +270,7 @@ public sealed class PackViewModel : ObservableObject
     {
         try
         {
-            Exported = new ExportedPackViewModel(new PackageBuilder(directory), string.Empty, []);
+            Exported = new ExportedPackViewModel(new PackageBuilder(directory), "Ready to build", []);
             Error    = null;
         }
         catch (Exception error)
@@ -348,7 +341,11 @@ public sealed class PackViewModel : ObservableObject
         IsExporting      = true;
         try
         {
-            Exported = await Task.Run(() => WritePack(lines, directory));
+            Exported = await Progress.Run((progress, cancellationToken) => WritePack(lines, directory, progress, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            Error = "Export cancelled";
         }
         catch (Exception error)
         {
@@ -371,11 +368,24 @@ public sealed class PackViewModel : ObservableObject
         return new ResolutionReport(_sdk, _catalogue, new AssetResolver(_sdk, _sdk, "all").Resolve(requests));
     }
 
-    private ExportedPackViewModel WritePack(string[] lines, string directory)
+    private ExportedPackViewModel WritePack(string[] lines, string directory, IProgress<int> progress, CancellationToken cancellationToken)
     {
         var report = Resolve(lines);
-        var result = new PackExporter(_sdk, _catalogue).Export(report.Resolution, directory);
+        var result = WriteFiles(report.Resolution, directory, progress, cancellationToken);
         return new ExportedPackViewModel(new PackageBuilder(directory), "Exported " + Describe(result.Definitions.Count, result.Files.Count), [.. report.Issues, .. report.GetExportIssues(result)]);
+    }
+
+    private ExportResult WriteFiles(Resolution resolution, string directory, IProgress<int> progress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new PackExporter(_sdk, _catalogue).Export(resolution, directory, progress, cancellationToken);
+        }
+        catch (OperationCanceledException) when (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, true);
+            throw;
+        }
     }
 
     private void Show(ResolutionReport? report)
@@ -386,7 +396,7 @@ public sealed class PackViewModel : ObservableObject
         Issues          = report == null ? [] : ReportRow.Create(report.Issues);
         IssueCount      = report?.Issues.Sum(section => section.Lines.Count) ?? 0;
         ContentCount    = definitions + files;
-        _summary        = ContentCount > 0 ? Describe(definitions, files) : string.Empty;
+        _summary        = Describe(definitions, files);
     }
 
     private static string Describe(int definitions, int files)

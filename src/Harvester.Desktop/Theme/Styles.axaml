@@ -41,6 +41,7 @@
     <Setter Property="BorderThickness" Value="0,1,0,0" />
   </Style>
   <Style Selector="Border.path">
+    <Setter Property="Background" Value="{StaticResource InputBrush}" />
     <Setter Property="Height" Value="{StaticResource ControlHeight}" />
     <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />

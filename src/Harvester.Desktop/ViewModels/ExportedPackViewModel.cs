@@ -51,6 +51,11 @@ public sealed class ExportedPackViewModel : ObservableObject
     public string Website { get; set; }
 
     /// <summary>
+    /// Gets the progress of the build.
+    /// </summary>
+    public ProgressViewModel Progress { get; } = new("Building");
+
+    /// <summary>
     /// Gets whether the package is being built.
     /// </summary>
     public bool IsBuilding
@@ -69,7 +74,7 @@ public sealed class ExportedPackViewModel : ObservableObject
     public bool CanBuild => !IsBuilding && !string.IsNullOrWhiteSpace(Name);
 
     /// <summary>
-    /// Gets what is happening, or what was exported or built.
+    /// Gets what was exported or built.
     /// </summary>
     public string Status
     {
@@ -90,7 +95,7 @@ public sealed class ExportedPackViewModel : ObservableObject
     /// Reads the details of a pack.
     /// </summary>
     /// <param name="builder">The builder of the pack.</param>
-    /// <param name="status">What was exported, or an empty string if the pack was opened.</param>
+    /// <param name="status">What was exported, or that the pack was opened.</param>
     /// <param name="issues">What is missing from the pack or was left out.</param>
     public ExportedPackViewModel(PackageBuilder builder, string status, IReadOnlyList<ReportSection> issues)
     {
@@ -122,16 +127,18 @@ public sealed class ExportedPackViewModel : ObservableObject
         };
 
         Error      = null;
-        Status     = "Building, this can take a few minutes...";
         IsBuilding = true;
         try
         {
-            Status = await Task.Run(() => WritePackage(info));
+            Status = await Progress.Run((progress, cancellationToken) => WritePackage(info, progress, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            Error = "Build cancelled";
         }
         catch (Exception error)
         {
-            Error  = error.Message;
-            Status = string.Empty;
+            Error = error.Message;
         }
         finally
         {
@@ -139,10 +146,10 @@ public sealed class ExportedPackViewModel : ObservableObject
         }
     }
 
-    private string WritePackage(PackageInfo info)
+    private string WritePackage(PackageInfo info, IProgress<int> progress, CancellationToken cancellationToken)
     {
         info.Write(_builder.InfoPath);
-        _builder.Build();
+        _builder.Build(progress, cancellationToken);
         return $"Built {Path.GetFileName(_builder.OutputPath)}, {new FileInfo(_builder.OutputPath).Length / 1048576.0:N1} MB";
     }
 

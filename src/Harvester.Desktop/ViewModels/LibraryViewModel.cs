@@ -9,8 +9,10 @@ public sealed class LibraryViewModel : ObservableObject
 {
     private const string SoundType = "soundalias";
 
-    private static readonly ContentCategory[] AssetCategories =
+    private static readonly ContentCategory[] AllCategories =
     [
+        new ContentCategory("Everything", "\uE8A9", [], []),
+        new ContentCategory("Packages", "\uE7B8", ["package"], []),
         new ContentCategory("Weapons", "\uE81D", ["weapon"], []),
         new ContentCategory("Models", "\uF158", ["xmodel"], []),
         new ContentCategory("Effects", "\uE945", ["fx"], []),
@@ -19,7 +21,9 @@ public sealed class LibraryViewModel : ObservableObject
         new ContentCategory("Camos", "\uE790", ["weaponcamo"], []),
         new ContentCategory("Animations", "\uE805", ["xanim"], []),
         new ContentCategory("Materials", "\uE81E", ["material"], []),
-        new ContentCategory("Images", "\uE8B9", ["image"], [])
+        new ContentCategory("Images", "\uE8B9", ["image"], []),
+        new ContentCategory("Sounds", "\uE767", [SoundType], []),
+        new ContentCategory("Other", "\uE712", [], [])
     ];
 
     private readonly CustomContent _content;
@@ -35,7 +39,7 @@ public sealed class LibraryViewModel : ObservableObject
     {
         get;
         private set => Set(ref field, value);
-    } = [];
+    } = AllCategories;
 
     /// <summary>
     /// Gets or sets the category to show.
@@ -48,7 +52,7 @@ public sealed class LibraryViewModel : ObservableObject
             Set(ref field, value);
             Filter();
         }
-    }
+    } = AllCategories[0];
 
     /// <summary>
     /// Gets or sets the words names must contain.
@@ -124,13 +128,15 @@ public sealed class LibraryViewModel : ObservableObject
             return;
         }
 
-        string? category = SelectedCategory?.Name;
+        string? category = null;
         var added        = _pack.Items.ToDictionary(item => item.Line, StringComparer.OrdinalIgnoreCase);
         IsLoading        = true;
         Message          = null;
         try
         {
-            Categories = await Task.Run(() => FindCategories(added));
+            var found  = await Task.Run(() => FindCategories(added));
+            category   = SelectedCategory?.Name;
+            Categories = found;
         }
         catch (Exception error)
         {
@@ -176,7 +182,7 @@ public sealed class LibraryViewModel : ObservableObject
     /// <param name="text">The lines, which may have comments.</param>
     public void AddLines(string text)
     {
-        var known = Categories.Count > 0 ? Categories[0].Items.ToDictionary(item => item.Line, StringComparer.OrdinalIgnoreCase) : [];
+        var known = Categories[0].Items.ToDictionary(item => item.Line, StringComparer.OrdinalIgnoreCase);
         foreach (string line in text.Split('\n').Select(line => line.Split("//")[0].Trim()).Where(line => line.Length > 0))
         {
             var item = known.GetValueOrDefault(line) ?? CreateItem(line);
@@ -201,15 +207,10 @@ public sealed class LibraryViewModel : ObservableObject
         var items    = packages.Concat(assets).Concat(sounds).Select(item => added.GetValueOrDefault(item.Line, item)).ToList();
         var types    = items.ToLookup(item => item.Type);
 
-        var categories = new List<ContentCategory> { new("Packages", "\uE7B8", ["package"], []) };
-        categories.AddRange(AssetCategories);
-        categories.Add(new ContentCategory("Sounds", "\uE767", [SoundType], []));
-
-        var other = types.Select(group => group.Key).Except(categories.SelectMany(category => category.Types)).ToList();
-        categories.Add(new ContentCategory("Other", "\uE712", other, []));
-
-        var found = categories.Select(category => category with { Items = category.Types.SelectMany(type => types[type]).ToList() }).Where(category => category.Items.Count > 0);
-        return [new ContentCategory("Everything", "\uE8A9", [], items), .. found];
+        var other      = types.Select(group => group.Key).Except(AllCategories.SelectMany(category => category.Types)).ToList();
+        var categories = AllCategories[1..^1].Append(AllCategories[^1] with { Types = other });
+        var found      = categories.Select(category => category with { Items = category.Types.SelectMany(type => types[type]).ToList() }).Where(category => category.Items.Count > 0);
+        return [AllCategories[0] with { Items = items }, .. found];
     }
 
     private void Filter()
@@ -221,7 +222,7 @@ public sealed class LibraryViewModel : ObservableObject
 
         string[] words = SearchText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Items   = Order(SelectedCategory.Items.Where(item => words.All(word => item.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))).ToList();
-        Message = Items.Count > 0 ? null : "Nothing custom has that in its name.\nIf you just added it, save it in APE and refresh.";
+        Message = Items.Count > 0 ? null : "No results";
     }
 
     private IEnumerable<ContentItem> Order(IEnumerable<ContentItem> items)

@@ -25,7 +25,7 @@ internal sealed class ConsoleReport
 
     public void Export(string directory)
     {
-        _exported = new PackExporter(_sdk, _catalogue).Export(_report.Resolution, directory);
+        _exported = new PackExporter(_sdk, _catalogue).Export(_report.Resolution, directory, new Progress<int>(), CancellationToken.None);
         AnsiConsole.MarkupLineInterpolated($"[green]{Path.GetFileName(Path.TrimEndingDirectorySeparator(directory))}[/]");
         Console.WriteLine($"  {_exported.Definitions.Count} definitions, {_exported.Files.Count} files exported to {directory}");
     }

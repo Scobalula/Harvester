@@ -10,7 +10,7 @@
           <Grid ColumnDefinitions="28,*,Auto">
             <TextBlock Classes="icon" Text="{Binding Icon}" />
             <TextBlock Grid.Column="1" Classes="name" Text="{Binding Name}" />
-            <TextBlock Grid.Column="2" Classes="faint" Text="{Binding Items.Count, StringFormat={}{0:N0}}" />
+            <TextBlock Grid.Column="2" Classes="faint" Text="{Binding Items.Count, StringFormat={}{0:N0}}" IsVisible="{Binding !!Items.Count}" />
           </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>
@@ -45,9 +45,16 @@
           </Grid>
         </Border>
 
-        <ListBox Name="ItemList" Grid.Row="2" Classes="content" ItemsSource="{Binding Items}" />
-        <TextBlock Grid.Row="2" Classes="label" Margin="40,8,12,0" VerticalAlignment="Top" TextWrapping="Wrap" IsHitTestVisible="False" Text="{Binding Message}" />
-        <TextBlock Grid.Row="2" Classes="label" Margin="40,8,12,0" VerticalAlignment="Top" IsHitTestVisible="False" Text="Looking for custom content..." IsVisible="{Binding IsLoading}" />
+        <Panel Grid.Row="2" Background="{StaticResource ListBrush}">
+          <Panel IsVisible="{Binding !IsLoading}">
+            <ListBox Name="ItemList" Classes="content" ItemsSource="{Binding Items}" />
+            <TextBlock Classes="label" Margin="12,0" HorizontalAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False" Text="{Binding Message}" />
+          </Panel>
+          <Panel Width="260" VerticalAlignment="Center" IsVisible="{Binding IsLoading}">
+            <ProgressBar IsIndeterminate="{Binding IsLoading}" />
+            <TextBlock HorizontalAlignment="Center" Text="Loading assets..." />
+          </Panel>
+        </Panel>
       </Grid>
     </ContentControl>
   </Grid>

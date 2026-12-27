@@ -49,8 +49,10 @@ public sealed class PackExporter
     /// </summary>
     /// <param name="resolution">The resolved assets and files.</param>
     /// <param name="directory">A new or empty directory outside the SDK. Its name becomes the GDT name.</param>
+    /// <param name="progress">Receives the percentage that is done.</param>
+    /// <param name="cancellationToken">Stops the export and leaves what was written.</param>
     /// <returns>The exported and omitted content.</returns>
-    public ExportResult Export(Resolution resolution, string directory)
+    public ExportResult Export(Resolution resolution, string directory, IProgress<int> progress, CancellationToken cancellationToken)
     {
         string target          = CheckDirectory(directory);
         var definitions        = new List<GdtSource>();
@@ -73,6 +75,7 @@ public sealed class PackExporter
         var omittedFiles  = new List<string>();
         foreach (string path in resolution.Files.Select(file => Path.GetFullPath(file.Path)).Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var status = _catalogue.Classify(path);
             if (status == StockStatus.Stock)
             {
@@ -85,14 +88,20 @@ public sealed class PackExporter
                 continue;
             }
 
-            string destination = Path.Combine(target, Path.GetRelativePath(_sdk, path));
-            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            File.Copy(path, destination);
             files.Add(path);
             if (status == StockStatus.Modified)
             {
                 modifiedFiles.Add(path);
             }
+        }
+
+        for (int i = 0; i < files.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string destination = Path.Combine(target, Path.GetRelativePath(_sdk, files[i]));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(files[i], destination);
+            progress.Report((i + 1) * 100 / files.Count);
         }
 
         if (definitions.Count > 0)

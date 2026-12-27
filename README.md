@@ -18,7 +18,7 @@ Harvester build D:\Packs\my_pack
 Harvester list xmodel,my_model
 ```
 
-`export` writes the assets to a new folder. `build` turns that folder into one `.harvest` file, which is a `.tar.zst` inside. `list` only shows the assets.
+`export` writes the assets to a new folder. `build` turns that folder into a zip. `list` only shows the assets.
 
 `assets.txt` has one asset per line:
 

@@ -11,7 +11,7 @@
         MinWidth="1080"
         MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        WindowDecorations="BorderOnly"
+        WindowDecorations="Full"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="40"
         Background="{StaticResource BackdropBrush}"
@@ -52,25 +52,13 @@
 
     <StackPanel Grid.Row="1" Width="440" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNull}}">
       <TextBlock Classes="title" FontSize="20" Text="Black Ops III was not found" />
-      <TextBlock FontSize="14" LineHeight="20" TextWrapping="Wrap" Text="Choose the folder that has the Mod Tools in it. If you just installed them, open the launcher once first." />
+      <TextBlock FontSize="14" LineHeight="20" TextWrapping="Wrap" Text="Choose the folder that has the Mod Tools in it." />
       <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <Button Classes="primary" HorizontalAlignment="Left" Content="Choose folder..." Click="OnChooseSdk" />
     </StackPanel>
 
     <Border Grid.Row="2" Height="{StaticResource ControlHeight}" IsVisible="{Binding Sdk, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <Panel>
-        <ProgressBar VerticalAlignment="Top">
-          <ProgressBar.IsIndeterminate>
-            <MultiBinding Converter="{x:Static BoolConverters.Or}">
-              <Binding Path="Library.IsLoading" FallbackValue="False" />
-              <Binding Path="Pack.IsBusy" FallbackValue="False" />
-              <Binding Path="Pack.Exported.IsBuilding" FallbackValue="False" TargetNullValue="False" />
-            </MultiBinding>
-          </ProgressBar.IsIndeterminate>
-        </ProgressBar>
-        <TextBlock Classes="faint" Margin="18,0" Text="{Binding Library.Items.Count, StringFormat='Items: {0:N0}'}" />
-        <TextBlock Classes="faint" Margin="20,0" HorizontalAlignment="Right" Text="{Binding Pack.Status}" IsVisible="{Binding Pack.Exported, Converter={x:Static ObjectConverters.IsNull}}" />
-      </Panel>
+      <TextBlock Classes="faint" Margin="18,0" Text="{Binding Library.Items.Count, StringFormat='Items: {0:N0}'}" IsVisible="{Binding !Library.IsLoading}" />
     </Border>
   </Grid>
 </Window>

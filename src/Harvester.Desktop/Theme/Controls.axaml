@@ -323,11 +323,11 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type ProgressBar}" TargetType="ProgressBar">
-    <Setter Property="Height" Value="2" />
+    <Setter Property="Height" Value="{StaticResource ControlHeight}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border ClipToBounds="True">
-          <Border Name="PART_Indicator" HorizontalAlignment="Left" Background="{StaticResource AccentTextBrush}" />
+        <Border ClipToBounds="True" CornerRadius="6" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource FieldBorderBrush}" BorderThickness="1">
+          <Border Name="PART_Indicator" CornerRadius="5" HorizontalAlignment="Left" Background="{StaticResource ProgressBrush}" />
         </Border>
       </ControlTemplate>
     </Setter>
@@ -423,6 +423,14 @@
           <ScrollBar Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" />
         </Grid>
       </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type WindowDrawnDecorations}" TargetType="WindowDrawnDecorations">
+    <Setter Property="Template">
+      <WindowDrawnDecorationsTemplate>
+        <WindowDrawnDecorationsContent />
+      </WindowDrawnDecorationsTemplate>
     </Setter>
   </ControlTheme>
 

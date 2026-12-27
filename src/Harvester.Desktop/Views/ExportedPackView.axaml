@@ -4,7 +4,7 @@
              x:Class="Harvester.Desktop.Views.ExportedPackView"
              x:DataType="models:ExportedPackViewModel">
   <Grid RowDefinitions="Auto,Auto,*,Auto">
-    <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" Margin="12">
+    <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" Margin="12">
       <TextBlock Classes="label" Text="Folder" />
       <Border Grid.Column="1" Classes="path">
         <Grid ColumnDefinitions="*,Auto">
@@ -22,7 +22,6 @@
       <TextBox Grid.Row="4" Grid.Column="1" AutomationProperties.Name="Description" Text="{Binding Description}" />
       <TextBlock Grid.Row="5" Classes="label" Text="Website" />
       <TextBox Grid.Row="5" Grid.Column="1" AutomationProperties.Name="Website" Text="{Binding Website}" />
-      <TextBlock Grid.Row="6" Grid.Column="1" Classes="faint" TextWrapping="Wrap" Text="A README.md or LICENSE.txt in the folder is included." />
     </Grid>
 
     <Border Grid.Row="1" Classes="strip">
@@ -31,15 +30,20 @@
     <ListBox Grid.Row="2" Classes="report" ItemsSource="{Binding Issues}" />
 
     <Border Grid.Row="3" Classes="footer">
-      <StackPanel Spacing="8">
-        <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock Classes.success="{Binding !IsBuilding}" TextWrapping="Wrap" Text="{Binding Status}" IsVisible="{Binding !!Status.Length}" />
-        <DockPanel LastChildFill="False" HorizontalSpacing="8">
+      <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="8">
+        <Panel Grid.ColumnSpan="2" MinHeight="{StaticResource ControlHeight}">
+          <TextBlock Classes="error" Text="{Binding Error}" />
+          <TextBlock Classes="success" Text="{Binding Status}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNull}}" />
+        </Panel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsBuilding}">
           <Button Content="Back" Click="OnBack" />
           <Button Content="New pack" Click="OnNewPack" />
-          <Button DockPanel.Dock="Right" Classes="primary" Content="Build" IsEnabled="{Binding CanBuild}" Command="{Binding Build}" />
-        </DockPanel>
-      </StackPanel>
+        </StackPanel>
+        <Button Grid.Row="1" Grid.Column="1" Classes="primary" Content="Build" IsEnabled="{Binding CanBuild}" IsVisible="{Binding !IsBuilding}" Command="{Binding Build}" />
+        <ContentControl Grid.Row="1" Content="{Binding Progress}" ContentTemplate="{StaticResource ProgressTemplate}" IsVisible="{Binding IsBuilding}" />
+        <Button Grid.Row="1" Grid.Column="1" MinWidth="100" Content="Cancel" IsEnabled="{Binding !Progress.IsCancelling}" IsVisible="{Binding IsBuilding}" Command="{Binding Progress.Cancel}" />
+      </Grid>
     </Border>
   </Grid>
 </UserControl>

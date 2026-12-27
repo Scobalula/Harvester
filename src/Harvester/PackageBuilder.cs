@@ -1,15 +1,13 @@
-using System.Formats.Tar;
 using System.IO.Compression;
 
 namespace Harvester;
 
 /// <summary>
-/// Builds a pack folder into one compressed file.
+/// Builds a pack folder into one zip file.
 /// </summary>
 public sealed class PackageBuilder
 {
-    private const int CompressionLevel = 15;
-    private const int WindowSize       = 27;
+    private const int BufferSize = 1048576;
 
     /// <summary>
     /// Gets the full path of the pack folder.
@@ -24,7 +22,7 @@ public sealed class PackageBuilder
     /// <summary>
     /// Gets the path the package is written to.
     /// </summary>
-    public string OutputPath => PackDirectory + ".harvest";
+    public string OutputPath => PackDirectory + ".zip";
 
     /// <summary>
     /// Sets the pack folder to build. Files next to its folders describe the pack, such as a readme.
@@ -47,11 +45,13 @@ public sealed class PackageBuilder
     /// <summary>
     /// Writes the package, replacing an earlier build. Adds a package.json named after the folder if there is none.
     /// </summary>
+    /// <param name="progress">Receives the percentage that is done.</param>
+    /// <param name="cancellationToken">Stops the build and keeps an earlier one.</param>
     /// <returns>The information of the package.</returns>
-    public PackageInfo Build()
+    public PackageInfo Build(IProgress<int> progress, CancellationToken cancellationToken)
     {
         var options  = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = true };
-        var contents = Directory.EnumerateDirectories(PackDirectory).SelectMany(folder => Directory.EnumerateFiles(folder, "*", options)).OrderBy(Path.GetExtension, StringComparer.OrdinalIgnoreCase).ThenBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
+        var contents = Directory.EnumerateDirectories(PackDirectory).SelectMany(folder => Directory.EnumerateFiles(folder, "*", options)).Order(StringComparer.OrdinalIgnoreCase).ToList();
         if (contents.Count == 0)
         {
             throw new InvalidDataException($"The pack '{PackDirectory}' has no files in its folders.");
@@ -67,7 +67,7 @@ public sealed class PackageBuilder
         string temporary = OutputPath + ".tmp";
         try
         {
-            Write(temporary, [InfoPath, .. details, .. contents]);
+            Write(temporary, [InfoPath, .. details, .. contents], progress, cancellationToken);
             File.Move(temporary, OutputPath, true);
         }
         finally
@@ -78,27 +78,31 @@ public sealed class PackageBuilder
         return info;
     }
 
-    private void Write(string output, IEnumerable<string> paths)
+    private void Write(string output, IReadOnlyList<string> paths, IProgress<int> progress, CancellationToken cancellationToken)
     {
-        var options = new ZstandardCompressionOptions
-        {
-            AppendChecksum             = true,
-            EnableLongDistanceMatching = true,
-            Quality                    = CompressionLevel,
-            WindowLog2                 = WindowSize
-        };
+        byte[] buffer = new byte[BufferSize];
+        long total    = paths.Sum(path => new FileInfo(path).Length);
+        long written  = 0;
 
-        using var file       = File.Create(output);
-        using var compressor = new ZstandardStream(file, options);
-        using var writer     = new TarWriter(compressor);
+        using var archive = ZipFile.Open(output, ZipArchiveMode.Create);
         foreach (string path in paths)
         {
-            using var source = File.OpenRead(path);
-            writer.WriteEntry(new PaxTarEntry(TarEntryType.RegularFile, Path.GetRelativePath(PackDirectory, path).Replace('\\', '/'))
+            var entry = archive.CreateEntry(Path.GetRelativePath(PackDirectory, path).Replace('\\', '/'), CompressionLevel.SmallestSize);
+            var time  = File.GetLastWriteTime(path);
+            if (time.Year is >= 1980 and <= 2107)
             {
-                DataStream       = source,
-                ModificationTime = File.GetLastWriteTimeUtc(path)
-            });
+                entry.LastWriteTime = time;
+            }
+
+            using var source = File.OpenRead(path);
+            using var target = entry.Open();
+            for (int read = source.Read(buffer); read > 0; read = source.Read(buffer))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                target.Write(buffer, 0, read);
+                written += read;
+                progress.Report((int)(written * 100 / total));
+            }
         }
     }
 }

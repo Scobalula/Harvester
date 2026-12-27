@@ -30,7 +30,7 @@
             </TabItem.Header>
             <Panel>
               <ListBox Name="AddedList" Classes="content" ItemsSource="{Binding Items}" />
-              <TextBlock Classes="label" Margin="12,8" VerticalAlignment="Top" IsHitTestVisible="False" TextWrapping="Wrap" Text="Tick what to export on the left. What it uses is added for you." IsVisible="{Binding IsEmpty}" />
+              <TextBlock Classes="label" Margin="12,8" VerticalAlignment="Top" IsHitTestVisible="False" TextWrapping="Wrap" Text="Nothing added" IsVisible="{Binding IsEmpty}" />
             </Panel>
           </TabItem>
           <TabItem>
@@ -58,17 +58,18 @@
         </TabControl>
 
         <Border Grid.Row="2" Classes="footer">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding SuggestedSound, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding SuggestedSound.Name, StringFormat='{}{0} has sounds for this pack'}" />
-              <Button Grid.Column="1" Content="Add sounds" Click="OnAddSounds" />
-            </Grid>
-            <DockPanel LastChildFill="False">
-              <Button Content="Open pack..." ToolTip.Tip="Build a pack that was exported before" IsEnabled="{Binding !IsExporting}" Click="OnOpenPack" />
-              <Button DockPanel.Dock="Right" Classes="primary" Content="Export" IsEnabled="{Binding CanExport}" Command="{Binding Export}" />
-            </DockPanel>
-          </StackPanel>
+          <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="8">
+            <Panel MinHeight="{StaticResource ControlHeight}">
+              <TextBlock Classes="error" Text="{Binding Error}" />
+              <TextBlock Classes="label" Text="{Binding Status}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNull}}" />
+            </Panel>
+            <Button Grid.Column="1" Content="Add sounds" ToolTip.Tip="{Binding SuggestedSound.Name}" IsEnabled="{Binding !IsExporting}" IsVisible="{Binding SuggestedSound, Converter={x:Static ObjectConverters.IsNotNull}}" Click="OnAddSounds" />
+
+            <Button Grid.Row="1" HorizontalAlignment="Left" Content="Open pack..." IsVisible="{Binding !IsExporting}" Click="OnOpenPack" />
+            <Button Grid.Row="1" Grid.Column="1" Classes="primary" Content="Export" IsEnabled="{Binding CanExport}" IsVisible="{Binding !IsExporting}" Command="{Binding Export}" />
+            <ContentControl Grid.Row="1" Content="{Binding Progress}" ContentTemplate="{StaticResource ProgressTemplate}" IsVisible="{Binding IsExporting}" />
+            <Button Grid.Row="1" Grid.Column="1" MinWidth="100" Content="Cancel" IsEnabled="{Binding !Progress.IsCancelling}" IsVisible="{Binding IsExporting}" Command="{Binding Progress.Cancel}" />
+          </Grid>
         </Border>
       </Grid>
 

@@ -29,4 +29,12 @@
       </Grid>
     </Panel>
   </DataTemplate>
+
+  <DataTemplate x:Key="ProgressTemplate" x:DataType="models:ProgressViewModel">
+    <Panel>
+      <ProgressBar Value="{Binding Percent}" />
+      <TextBlock Margin="12,0" Text="{Binding Text}" />
+      <TextBlock Margin="12,0" HorizontalAlignment="Right" Text="{Binding Percent, StringFormat={}{0}%}" />
+    </Panel>
+  </DataTemplate>
 </ResourceDictionary>
