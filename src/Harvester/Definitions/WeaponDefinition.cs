@@ -4,6 +4,8 @@ namespace Harvester.Definitions;
 
 internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) : AttachmentDefinition(targets)
 {
+    private const int CosmeticVariantCount = 44;
+
     private static readonly HashSet<string> AccuracyTypes = ["bullet", "projectile", "gas"];
     private static readonly HashSet<string> LinkedWeapons = ["altweapon", "dualwieldweapon", "splitweapon"];
 
@@ -16,10 +18,10 @@ internal sealed class WeaponDefinition(FieldTargets targets, SourcePaths paths) 
             AddGraph(owner, "aivsplayer", entry.Text("aiVsPlayerAccuracyGraph"), contents);
         }
 
-        var emptyVariant = entry.Fields.FirstOrDefault(field => field.Key.StartsWith("acv_", StringComparison.OrdinalIgnoreCase) && field.Value is "");
-        if (emptyVariant.Key != null)
+        int variants = entry.Fields.Count(field => field.Key.StartsWith("acv_", StringComparison.OrdinalIgnoreCase) && field.Value is string { Length: > 0 });
+        if (variants < CosmeticVariantCount)
         {
-            contents.References.Add(new AssetReference(entry.Id, emptyVariant.Key, new Asset("attachmentcosmeticvariant", "defaultattachmentcosmeticvariant")));
+            contents.References.Add(new AssetReference(entry.Id, "acv", new Asset("attachmentcosmeticvariant", "defaultattachmentcosmeticvariant")));
         }
 
         if (entry.Number("bShowModelInEachHand") != 0 && entry.Number("customBool4") != 0 && entry.Text("worldModel") is { Length: > 0 } model)
