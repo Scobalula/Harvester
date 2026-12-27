@@ -39,4 +39,4 @@ Run `Harvester --help` for all options.
 
 ## AI
 
-We use AI to enhance our workflows, including writing code for this project. If you don't like that, feel free not to use it.
+Agentic AI was part of the development process. If that is problematic, you are welcome to not use this project.
