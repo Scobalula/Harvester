@@ -12,10 +12,19 @@ internal sealed class MaterialDefinition(FieldTargets targets, SourcePaths paths
         var contents = base.Read(owner, entry);
         if (entry.Text("materialType") is { Length: > 0 } materialType)
         {
+            var technique = _techniques.Find(materialType);
+            foreach (var (texture, image) in technique.Images)
+            {
+                if (image.Default.Length > 0 && entry.Text(image.Field).Length == 0)
+                {
+                    contents.References.Add(new AssetReference(entry.Id, texture, new Asset("image", image.Default)));
+                }
+            }
+
             var techset = new Asset("techset", materialType);
             if (_techsets.Add(techset))
             {
-                contents.Files.AddRange(_techniques.Find(materialType).Files.Select(path => new SourceFile(techset, path, false)));
+                contents.Files.AddRange(technique.Files.Select(path => new SourceFile(techset, path, false)));
             }
         }
 
