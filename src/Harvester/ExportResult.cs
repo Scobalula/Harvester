@@ -19,10 +19,5 @@ public sealed record ExportResult(string Directory, IReadOnlyList<GdtSource> Def
     /// </summary>
     public bool IsEmpty => Definitions.Count == 0 && Files.Count == 0;
 
-    /// <summary>
-    /// Gets the definitions taken out of shipped GDTs, which cannot be copied whole.
-    /// </summary>
-    public IReadOnlyList<GdtSource> ExtractedDefinitions => Definitions.ExceptBy(Gdts, definition => definition.Entry.SourcePath, StringComparer.OrdinalIgnoreCase).ToList();
-
     internal IEnumerable<string> Sources => Definitions.Concat(OmittedDefinitions).Select(definition => definition.Entry.SourcePath).Concat(Files).Concat(OmittedFiles).Distinct(StringComparer.OrdinalIgnoreCase);
 }

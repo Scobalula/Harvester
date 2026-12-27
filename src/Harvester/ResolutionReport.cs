@@ -22,6 +22,11 @@ public sealed class ResolutionReport
     public IReadOnlyList<SourceFile> MissingFiles { get; }
 
     /// <summary>
+    /// Gets the custom definitions in shipped GDTs, which cannot be exported.
+    /// </summary>
+    public IReadOnlyList<GdtSource> MisplacedDefinitions { get; }
+
+    /// <summary>
     /// Gets the definitions that are not stock.
     /// </summary>
     public IReadOnlyList<ReportLine> Definitions { get; }
@@ -57,11 +62,12 @@ public sealed class ResolutionReport
         var fileUsers   = resolution.FileReferences.Select(reference => KeyValuePair.Create(reference.Target, $"{reference.Owner}"));
         var definitions = resolution.Definitions.Select(source => Describe(source.Entry.Gdf, source.Entry.Name, catalogue.Classify(source)));
 
-        _users       = gdtUsers.Concat(fileUsers).Distinct().ToLookup(user => user.Key, user => user.Value);
-        MissingFiles = resolution.Files.Where(file => !File.Exists(file.Path)).ToList();
-        Definitions  = definitions.OfType<ReportLine>().ToList();
-        Files        = resolution.Files.Except(MissingFiles).Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => Describe(string.Empty, GetRelativePath(path), catalogue.Classify(path))).OfType<ReportLine>().ToList();
-        Issues       = FindIssues();
+        _users               = gdtUsers.Concat(fileUsers).Distinct().ToLookup(user => user.Key, user => user.Value);
+        MissingFiles         = resolution.Files.Where(file => !File.Exists(file.Path)).ToList();
+        MisplacedDefinitions = resolution.Definitions.GroupBy(source => source.Entry.SourcePath, StringComparer.OrdinalIgnoreCase).Where(group => catalogue.Classify(group.Key) != StockStatus.Custom).SelectMany(group => group).Where(source => catalogue.Classify(source) == StockStatus.Custom).ToList();
+        Definitions          = definitions.OfType<ReportLine>().ToList();
+        Files                = resolution.Files.Except(MissingFiles).Select(file => file.Path).Distinct(StringComparer.OrdinalIgnoreCase).Select(path => Describe(string.Empty, GetRelativePath(path), catalogue.Classify(path))).OfType<ReportLine>().ToList();
+        Issues               = FindIssues();
     }
 
     /// <summary>
@@ -74,7 +80,6 @@ public sealed class ResolutionReport
         return RemoveEmpty(
         [
             new ReportSection("Replaces stock files", false, DescribePaths(packs.SelectMany(pack => pack.ModifiedFiles))),
-            new ReportSection("Taken out of stock GDTs", false, DescribeSources(packs.SelectMany(pack => pack.ExtractedDefinitions))),
             new ReportSection("Edited stock definitions left out", false, DescribeSources(packs.SelectMany(pack => pack.OmittedDefinitions))),
             new ReportSection("Files left out, cannot tell if they are stock", false, DescribePaths(packs.SelectMany(pack => pack.OmittedFiles)))
         ]);
@@ -97,6 +102,7 @@ public sealed class ResolutionReport
             new ReportSection("Assets not found", true, Resolution.Missing.Select(asset => new ReportLine(asset.Type, asset.Name, DescribeUsers(_users[asset]))).ToList()),
             new ReportSection("Unreadable assets", true, Resolution.Invalid.Select(invalid => new ReportLine(invalid.Key.Type, invalid.Key.Name, invalid.Value)).ToList()),
             new ReportSection("Missing files", true, MissingFiles.GroupBy(file => file.Path, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(string.Empty, GetRelativePath(group.Key), DescribeUsers(group.Select(file => $"{file.Owner}")))).ToList()),
+            new ReportSection("Left out, move these from the stock GDT to your own", true, DescribeSources(MisplacedDefinitions)),
             new ReportSection("Lines skipped", false, Resolution.SkippedLines.Select(line => new ReportLine(string.Empty, line.Text, DescribeSkipped(line))).ToList()),
             new ReportSection("Missing shaders", false, Resolution.MissingShaders.GroupBy(shader => shader.Name, StringComparer.OrdinalIgnoreCase).Select(group => new ReportLine(string.Empty, group.Key, DescribeUsers(group.Select(shader => shader.Techset)))).ToList()),
             new ReportSection("Missing assets the linker allows", false, Resolution.MissingOptional.Select(asset => new ReportLine(asset.Type, asset.Name, DescribeUsers(_users[asset]))).ToList())

@@ -1,4 +1,3 @@
-using System.Text;
 using Harvester.Gdt;
 using Harvester.Stock;
 
@@ -45,7 +44,7 @@ public sealed class PackExporter
     }
 
     /// <summary>
-    /// Copies the GDTs and other files that are custom or modified. Missing files are skipped.
+    /// Copies the GDTs and other files that are custom or modified. Missing files and definitions in shipped GDTs are skipped.
     /// </summary>
     /// <param name="resolution">The resolved assets and files.</param>
     /// <param name="directory">A new or empty directory outside the SDK.</param>
@@ -105,7 +104,6 @@ public sealed class PackExporter
             }
 
             var statuses = group.ToLookup(_catalogue.Classify);
-            definitions.AddRange(statuses[StockStatus.Custom]);
             omittedDefinitions.AddRange(statuses[StockStatus.Modified].Concat(statuses[StockStatus.Unknown]));
         }
 
@@ -155,6 +153,11 @@ public sealed class PackExporter
     private void Write(IReadOnlyList<ExportResult> packs, IProgress<int> progress, CancellationToken cancellationToken)
     {
         int total = packs.Sum(pack => pack.Gdts.Count + pack.Files.Count);
+        if (total == 0)
+        {
+            throw new InvalidDataException("There is nothing to export. The assets are stock, missing or in stock GDTs.");
+        }
+
         int count = 0;
         foreach (var pack in packs)
         {
@@ -166,14 +169,6 @@ public sealed class PackExporter
                 File.Copy(path, destination);
                 progress.Report(++count * 100 / total);
             }
-
-            var extracted = pack.ExtractedDefinitions;
-            if (extracted.Count > 0)
-            {
-                string gdt = Path.Combine(pack.Directory, "source_data", Path.GetFileName(pack.Directory) + "_extracted.gdt");
-                WriteGdt(extracted, gdt);
-                File.SetLastWriteTimeUtc(gdt, extracted.Max(definition => File.GetLastWriteTimeUtc(definition.Entry.SourcePath)));
-            }
         }
     }
 
@@ -181,44 +176,5 @@ public sealed class PackExporter
     {
         string relative = Path.GetRelativePath(_sdk, path);
         return !Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(@"..\", StringComparison.Ordinal);
-    }
-
-    private static void WriteGdt(IReadOnlyList<GdtSource> definitions, string path)
-    {
-        var parents = definitions.ToDictionary(definition => definition.Entry.Id, definition => definition.Entry.ParentId);
-        var sources = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var writer = new StreamWriter(path, Encoding.Latin1, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write });
-        writer.NewLine = "\r\n";
-        writer.WriteLine("{");
-        foreach (var definition in definitions.OrderBy(definition => ParentCount(definition.Entry.Id, parents)))
-        {
-            string source = definition.Entry.SourcePath;
-            if (!sources.TryGetValue(source, out var lines))
-            {
-                lines = File.ReadAllText(source, Encoding.Latin1).Split('\n');
-                sources.Add(source, lines);
-            }
-
-            foreach (string line in lines[(definition.StartLine - 1)..definition.Entry.EndLine])
-            {
-                writer.WriteLine(line.TrimEnd('\r'));
-            }
-        }
-
-        writer.WriteLine("}");
-    }
-
-    private static int ParentCount(long id, Dictionary<long, long?> parents)
-    {
-        int count = 0;
-        while (parents.TryGetValue(id, out var parent) && parent.HasValue)
-        {
-            id = parent.Value;
-            count++;
-        }
-
-        return count;
     }
 }

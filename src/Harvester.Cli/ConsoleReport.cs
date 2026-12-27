@@ -95,7 +95,7 @@ internal sealed class ConsoleReport
         if (_report.IsIncomplete)
         {
             Console.Error.WriteLine();
-            _errors.MarkupLine($"[red]Incomplete:[/] {_report.Resolution.Missing.Count} not found, {_report.Resolution.Invalid.Count} unreadable, {_report.MissingFiles.Count} missing files");
+            _errors.MarkupLine($"[red]Incomplete:[/] {_report.Resolution.Missing.Count} not found, {_report.Resolution.Invalid.Count} unreadable, {_report.MissingFiles.Count} missing files, {_report.MisplacedDefinitions.Count} in stock GDTs");
         }
     }
 
