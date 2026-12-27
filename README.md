@@ -36,3 +36,7 @@ Run `Harvester --help` for all options.
 - [SQLite](https://sqlite.org) (public domain)
 - [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) (Apache 2.0)
 - [SteamKit2](https://github.com/SteamRE/SteamKit) (LGPL 2.1)
+
+## AI
+
+We use AI to enhance our workflows, including writing code for this project. If you don't like that, feel free not to use it.
