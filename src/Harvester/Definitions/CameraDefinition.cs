@@ -1,23 +1,24 @@
 using Harvester.Gdt;
 
-namespace Harvester;
+namespace Harvester.Definitions;
 
-internal sealed class CameraReferences(string sdk)
+internal sealed class CameraDefinition(FieldTargets targets, SourcePaths paths) : Definition(targets)
 {
     private static readonly string[] NoteGroups = ["customnote", "startupnote", "shutdownnote"];
 
-    public IReadOnlyList<AssetReference> Read(Asset owner, GdtEntry entry, List<SourceFile> files)
+    public override bool ReadsParents => false;
+
+    public override DefinitionContents Read(Asset owner, GdtEntry entry)
     {
+        var contents = new DefinitionContents();
         string filename = entry.Text("filename").Replace('\\', '/').TrimStart('/');
-        if (filename.Length == 0)
+        if (string.IsNullOrWhiteSpace(filename))
         {
-            return [];
+            contents.IsMissing = true;
+            return contents;
         }
 
-        string path = Path.GetFullPath(filename, Path.Combine(sdk, "xanim_export"));
-        files.Add(new SourceFile(owner, path, false));
-
-        var references = new List<AssetReference>();
+        contents.Files.Add(new SourceFile(owner, paths.FindAnimationExport(filename), false));
         foreach (string group in NoteGroups)
         {
             int count = group == "customnote" ? 50 : 10;
@@ -53,12 +54,12 @@ internal sealed class CameraReferences(string sdk)
 
                     if (!string.IsNullOrWhiteSpace(effect))
                     {
-                        references.Add(new AssetReference(entry.Id, parameterField, Asset.FromEffectName(effect)) { IsOptional = true });
+                        contents.References.Add(new AssetReference(entry.Id, parameterField, Asset.FromEffectName(effect)) { IsOptional = true });
                     }
                 }
             }
         }
 
-        return references;
+        return contents;
     }
 }

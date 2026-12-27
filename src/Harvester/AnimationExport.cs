@@ -37,7 +37,7 @@ internal static class AnimationExport
 
     public static IReadOnlyList<AnimationKey> ReadSidecar(string path)
     {
-        var tokens = new SourceTokens(FileDependencies.ReadText(path), ",;", true);
+        var tokens = new SourceTokens(SourceText.Read(path), ",;", true);
         if (!MoveNext(tokens))
         {
             return [];

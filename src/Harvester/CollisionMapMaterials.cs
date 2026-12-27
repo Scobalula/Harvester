@@ -7,7 +7,7 @@ internal static class CollisionMapMaterials
 {
     public static IEnumerable<string> Read(string path)
     {
-        var tokens = new SourceTokens(FileDependencies.ReadText(path), "{}()");
+        var tokens = new SourceTokens(SourceText.Read(path), "{}()");
         if (!tokens.MoveNext() || !tokens.Is("iwmap") || !tokens.MoveNext() || !tokens.Is("4"))
         {
             throw new InvalidDataException($"Unsupported collision map header in '{path}'.");

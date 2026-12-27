@@ -1,18 +1,31 @@
 using Harvester.Gdt;
 
-namespace Harvester;
+namespace Harvester.Definitions;
 
-internal sealed class ModelReferences(AssetSources sources, GdtDatabase database)
+internal sealed class ModelDefinition(FieldTargets targets, SourcePaths paths, GdtDatabase database) : Definition(targets)
 {
+    private static readonly string[] LodFields = ["filename", "mediumLod", "lowLod", "lowestLod", "lod4File", "lod5File", "lod6File", "lod7File"];
+    private static readonly string[] CollisionLods = ["High", "Medium", "Low", "Lowest", "LOD4", "LOD5", "LOD6", "LOD7"];
     private readonly Dictionary<string, ModelExportMaterials?> _exports = new(StringComparer.OrdinalIgnoreCase);
 
-    public bool Read(Asset owner, GdtEntry entry, List<SourceFile> files, List<FileReference> references)
+    public override DefinitionContents Read(Asset owner, GdtEntry entry)
+    {
+        var contents = base.Read(owner, entry);
+        if (!ReadExports(owner, entry, contents.Files, contents.FileReferences))
+        {
+            contents.References.AddRange(ReadDeclaredMaterials(entry));
+        }
+
+        return contents;
+    }
+
+    private bool ReadExports(Asset owner, GdtEntry entry, List<SourceFile> files, List<FileReference> references)
     {
         var overrides = ReadOverrides(entry);
         var seenFiles = new HashSet<SourceFile>();
         bool readExport = false;
         bool incomplete = false;
-        foreach (var source in sources.ReadModel(owner, entry))
+        foreach (var source in FindSources(owner, entry))
         {
             var file = source.File;
             if (!file.RequiresParsing)
@@ -76,7 +89,7 @@ internal sealed class ModelReferences(AssetSources sources, GdtDatabase database
         return readExport && !incomplete;
     }
 
-    public static IEnumerable<AssetReference> ReadDeclaredMaterials(GdtEntry entry)
+    private static IEnumerable<AssetReference> ReadDeclaredMaterials(GdtEntry entry)
     {
         var overrides = ReadOverrides(entry);
         foreach (string material in ReadNames(entry.Text("materials")))
@@ -151,6 +164,50 @@ internal sealed class ModelReferences(AssetSources sources, GdtDatabase database
         while (tokens.MoveNext())
         {
             yield return tokens.Value;
+        }
+    }
+
+    private IEnumerable<ModelSource> FindSources(Asset asset, GdtEntry entry)
+    {
+        string map = entry.Text("CollisionMap");
+        string mapPath = paths.FindRaw(Path.Combine("collmaps", map.Length == 0 ? entry.Name + ".map" : map));
+        if (map.Length > 0 || File.Exists(mapPath))
+        {
+            yield return new ModelSource(new SourceFile(asset, mapPath, true), "CollisionMap", true);
+        }
+
+        string collisionLod = entry.Text("BulletCollisionLOD");
+        string? lodPath = null;
+        for (int i = 0; i < LodFields.Length; i++)
+        {
+            string key = LodFields[i];
+            string auto = "autogen" + char.ToUpperInvariant(key[0]) + key[1..].Replace("File", "");
+            if (i > 0 && entry.Number(auto) != 0)
+            {
+                if (lodPath != null && collisionLod.Equals(CollisionLods[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    yield return new ModelSource(new SourceFile(asset, lodPath, true), "BulletCollisionLOD", true);
+                }
+
+                continue;
+            }
+
+            if (entry.Text(key) is { Length: > 0 } file)
+            {
+                lodPath = paths.FindModelExport(file);
+                bool collision = collisionLod.Equals(CollisionLods[i], StringComparison.OrdinalIgnoreCase);
+                yield return new ModelSource(new SourceFile(asset, lodPath, true), key, collision);
+            }
+        }
+
+        if (collisionLod.Equals("Custom", StringComparison.OrdinalIgnoreCase) && entry.Text("BulletCollisionFile") is { Length: > 0 } collisionFile)
+        {
+            yield return new ModelSource(new SourceFile(asset, paths.FindModelExport(collisionFile), true), "BulletCollisionFile", true);
+        }
+
+        if (entry.Text("hitBoxModel") is { Length: > 0 } hitBox)
+        {
+            yield return new ModelSource(new SourceFile(asset, paths.FindModelExport(hitBox), false), "hitBoxModel", false);
         }
     }
 }

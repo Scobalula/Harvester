@@ -1,13 +1,22 @@
+using System.Text;
+
 namespace Harvester.Gdt;
 
-internal static class GdtField
+internal sealed class GdtField
 {
-    private static readonly string[] Channels = ["red", "green", "blue", "alpha"];
+    public string Key { get; }
+    public string Value { get; }
+    public string Pattern { get; }
+    public int Index { get; }
+    public bool IsIndexed => Index >= 0;
 
-    public static string Pattern(string key, out int firstIndex)
+    public GdtField(string key, string value)
     {
-        var pattern = new System.Text.StringBuilder(key.Length);
-        firstIndex = -1;
+        Key   = key;
+        Value = value;
+
+        var pattern = new StringBuilder(key.Length);
+        int firstIndex = -1;
         for (int i = 0; i < key.Length;)
         {
             if (!char.IsAsciiDigit(key[i]))
@@ -30,63 +39,12 @@ internal static class GdtField
             pattern.Append('#');
         }
 
-        return pattern.ToString();
+        Pattern = pattern.ToString();
+        Index   = firstIndex;
     }
 
-    public static bool IsActive(GdtEntry entry, string key, string pattern, int firstIndex)
+    public bool IsWithinCount(GdtEntry entry, string countField)
     {
-        if (!pattern.Contains('#'))
-        {
-            return true;
-        }
-
-        string? count = entry.Gdf switch
-        {
-            "charactercustomizationtable" or "playerbodytype" or "maptable" or "medaltable" or "objectivelist" or "accoladelist" or "collectiblelist" or "gallery_imagelist" or "medalcase" or "trainingsimratinglist" => pattern.TrimEnd('#') + "Count",
-            "tagfx" => "tagFXItemCount",
-            "vehicle" when pattern == "lightfxname#" => "lightFx_numslots",
-            _ => null
-        };
-
-        if (count != null && entry.Fields.ContainsKey(count))
-        {
-            return firstIndex <= entry.Number(count);
-        }
-
-        switch (entry.Gdf)
-        {
-            case "postfxbundle":
-            case "duprenderbundle":
-                return int.Parse(key.AsSpan(1, 2)) < entry.Number("num_stages");
-            case "playerbodystyle" or "playerhelmetstyle" when pattern == "color_#_#":
-                string[] parts = key.Split('_');
-                int accent = int.Parse(parts[1]);
-                return accent <= entry.Number("accentColorCount") && int.Parse(parts[2]) <= entry.Number($"accentColor{accent}OptionsCount");
-            case "customizationcolor":
-                return IsActiveColor(entry, key);
-            default:
-                return true;
-        }
-    }
-
-    private static bool IsActiveColor(GdtEntry entry, string key)
-    {
-        string[] parts = key.Split('_');
-        int part = int.Parse(parts[0].AsSpan(1));
-        if (part > entry.Number("numParts"))
-        {
-            return false;
-        }
-
-        string prefix = parts[0] + "_";
-        int bases = entry.Number(prefix + "numBaseMaterials");
-        if (parts[1].Length != 2 || parts[1][0] != 'c')
-        {
-            return int.Parse(parts[^1]) <= bases;
-        }
-
-        int channel = int.Parse(parts[1].AsSpan(1));
-        bool hasMask = Enumerable.Range(1, bases).Any(i => entry.Text(prefix + "camo_mask_" + i).Length > 0);
-        return hasMask ? entry.Number(prefix + "mask_" + Channels[channel]) != 0 : channel == 0;
+        return !IsIndexed || !entry.Fields.ContainsKey(countField) || Index <= entry.Number(countField);
     }
 }

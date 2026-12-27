@@ -1,6 +1,6 @@
 using Harvester.Gdt;
 
-namespace Harvester;
+namespace Harvester.Files;
 
 internal sealed class FxReferences(string path, string text, List<FileReference> references, GdtDatabase database)
 {

@@ -1,27 +1,27 @@
 using Harvester.Gdt;
 
-namespace Harvester;
+namespace Harvester.Definitions;
 
-internal sealed class AnimationReferences(string sdk)
+internal sealed class AnimationDefinition(FieldTargets targets, SourcePaths paths) : Definition(targets)
 {
     private static readonly string[] NoteGroups = ["customnote", "startupnote", "shutdownnote", "fx_customnote", "fx_startupnote", "fx_shutdownnote", "sound_customnote", "sound_startupnote", "sound_shutdownnote"];
 
+    private static readonly Dictionary<string, string> MultiplayerModels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["mp_torso"]    = "torso",
+        ["mp_legs"]     = "legs",
+        ["mp_fullbody"] = "fullbody"
+    };
+
     private readonly Dictionary<string, IReadOnlyList<AnimationKey>?> _exports = new(StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyList<AssetReference> Read(Asset owner, GdtEntry entry, List<SourceFile> files, List<FileReference> fileReferences)
+    public override DefinitionContents Read(Asset owner, GdtEntry entry)
     {
-        string type = entry.Text("type").ToLowerInvariant();
+        var contents = base.Read(owner, entry);
         string model = entry.Text("model");
-        string? multiplayerModel = type switch
+        if (MultiplayerModels.TryGetValue(entry.Text("type"), out string? multiplayerModel))
         {
-            "mp_torso" => "torso",
-            "mp_legs" => "legs",
-            "mp_fullbody" => "fullbody",
-            _ => null
-        };
-        if (multiplayerModel != null)
-        {
-            files.Add(new SourceFile(owner, Path.Combine(sdk, "source_data", "multiplayerstabilizers.csv"), false));
+            contents.Files.Add(new SourceFile(owner, paths.FindSdk("source_data/multiplayerstabilizers.csv"), false));
             if (model.Length == 0)
             {
                 model = $"anim_dependancies/character_models/mp/{multiplayerModel}.XMODEL_BIN";
@@ -30,34 +30,35 @@ internal sealed class AnimationReferences(string sdk)
 
         if (model.Length > 0)
         {
-            string path = Path.GetFullPath(model, Path.Combine(sdk, "model_export"));
-            files.Add(new SourceFile(owner, path, false));
+            string path = paths.FindModelExport(model);
+            contents.Files.Add(new SourceFile(owner, path, false));
         }
 
         if (entry.Text("filename") is { Length: > 0 } filename)
         {
-            string path = Path.GetFullPath(filename, Path.Combine(sdk, "xanim_export"));
+            string path = paths.FindAnimationExport(filename);
             var keys = File.Exists(path) ? ReadExport(path) : null;
-            files.Add(new SourceFile(owner, path, keys == null));
+            contents.Files.Add(new SourceFile(owner, path, keys == null));
             if (keys != null)
             {
-                AddReferences(path, keys, fileReferences);
+                AddReferences(path, keys, contents.FileReferences);
             }
 
             string sidecar = path + ".NT_EXPORT";
             if (File.Exists(sidecar))
             {
-                AddReferences(sidecar, AnimationExport.ReadSidecar(sidecar), fileReferences);
-                files.Add(new SourceFile(owner, sidecar, false));
+                AddReferences(sidecar, AnimationExport.ReadSidecar(sidecar), contents.FileReferences);
+                contents.Files.Add(new SourceFile(owner, sidecar, false));
             }
             else if (entry.Number("useNtExportFile") != 0)
             {
-                files.Add(new SourceFile(owner, sidecar, true));
+                contents.Files.Add(new SourceFile(owner, sidecar, true));
             }
         }
 
-        files.Add(new SourceFile(owner, Path.Combine(sdk, "source_data", "modelmatch.csv"), false));
-        return ReadGdtNotes(entry);
+        contents.Files.Add(new SourceFile(owner, paths.FindSdk("source_data/modelmatch.csv"), false));
+        contents.References.AddRange(ReadGdtNotes(entry));
+        return contents;
     }
 
     private IReadOnlyList<AnimationKey>? ReadExport(string path)

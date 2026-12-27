@@ -35,7 +35,7 @@ internal sealed class FxLightIndex(string sdk, string project)
                     continue;
                 }
 
-                string text = FileDependencies.ReadText(path);
+                string text = SourceText.Read(path);
                 if (!text.Contains("dynamicLight2", StringComparison.Ordinal))
                 {
                     continue;
