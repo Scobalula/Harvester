@@ -108,7 +108,7 @@ internal sealed class ZoneSources(string sdk, string project)
 
             string[] parts = line.Split(',', StringSplitOptions.TrimEntries);
             string type = parts[0].ToLowerInvariant();
-            if (parts.Length < 2 || type.Length == 0 || parts[1].Length == 0)
+            if (parts.Length < 2 || type.Length == 0 || !Asset.HasName(type, parts[1]))
             {
                 Skip(line, source, "Expected type,name");
                 continue;

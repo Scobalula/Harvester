@@ -27,29 +27,17 @@ public sealed record Asset
     private Asset(string type, string name, bool stripFxDirectory)
     {
         Type = type.Trim().ToLowerInvariant();
-        int start = name.LastIndexOfAny([':', ']']) + 1;
-        string path = name[start..].Trim().ToLowerInvariant().Replace('\\', '/');
-        while (path.Contains("//", StringComparison.Ordinal))
-        {
-            path = path.Replace("//", "/");
-        }
-
-        if (Type == "fx")
-        {
-            if (stripFxDirectory && path.StartsWith("fx/", StringComparison.Ordinal))
-            {
-                path = path[3..];
-            }
-
-            if (path.EndsWith(".efx", StringComparison.Ordinal))
-            {
-                path = path[..^4];
-            }
-        }
-
+        Name = NormalizeName(Type, name, stripFxDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(Type);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        Name = path;
+        if (Name.Length == 0)
+        {
+            throw new ArgumentException($"'{name}' is not a valid {Type} name.");
+        }
+    }
+
+    internal static bool HasName(string type, string name)
+    {
+        return NormalizeName(type, name, true).Length > 0;
     }
 
     internal static Asset FromEffectName(string name)
@@ -64,5 +52,30 @@ public sealed record Asset
     public override string ToString()
     {
         return $"{Type},{Name}";
+    }
+
+    private static string NormalizeName(string type, string name, bool stripFxDirectory)
+    {
+        int start = name.LastIndexOfAny([':', ']']) + 1;
+        string path = name[start..].Trim().ToLowerInvariant().Replace('\\', '/');
+        while (path.Contains("//", StringComparison.Ordinal))
+        {
+            path = path.Replace("//", "/");
+        }
+
+        if (type == "fx")
+        {
+            if (stripFxDirectory && path.StartsWith("fx/", StringComparison.Ordinal))
+            {
+                path = path[3..];
+            }
+
+            if (path.EndsWith(".efx", StringComparison.Ordinal))
+            {
+                path = path[..^4];
+            }
+        }
+
+        return path;
     }
 }

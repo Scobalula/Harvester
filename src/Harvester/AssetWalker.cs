@@ -78,7 +78,7 @@ internal sealed class AssetWalker(AssetList lists, GdtDatabase database, FileAss
         {
             Visit(asset);
         }
-        catch (Exception error) when (error is IOException or InvalidDataException or MalformedLineException)
+        catch (Exception error) when (error is IOException or InvalidDataException or MalformedLineException or ArgumentException)
         {
             _invalid.Add(asset, error.Message);
         }
