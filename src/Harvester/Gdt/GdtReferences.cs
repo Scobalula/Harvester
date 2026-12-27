@@ -65,7 +65,7 @@ internal sealed class GdtReferences(MaterialTechniques techniques, GdtDatabase d
 
         foreach (var (key, value) in entry.Fields)
         {
-            if (value is not string text || string.IsNullOrWhiteSpace(text))
+            if (value is not string text || string.IsNullOrWhiteSpace(text) || text.EndsWith('\\') || text.EndsWith('/'))
             {
                 continue;
             }
