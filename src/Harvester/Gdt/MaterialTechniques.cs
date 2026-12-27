@@ -4,13 +4,15 @@ internal sealed class MaterialTechniques(string sdk, string project)
 {
     private readonly Dictionary<string, MaterialTechnique> _techniques = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string>? _paths;
+    private HashSet<string>? _shippedShaders;
 
     public MaterialTechnique Find(string materialType)
     {
         if (!_techniques.TryGetValue(materialType, out var technique))
         {
-            _paths ??= IndexDefinitions();
-            technique = new MaterialTechniqueReader(sdk, project, _paths).Read(materialType);
+            _paths          ??= IndexDefinitions();
+            _shippedShaders ??= ReadShippedShaders();
+            technique = new MaterialTechniqueReader(sdk, project, _paths, _shippedShaders).Read(materialType);
             _techniques.Add(materialType, technique);
         }
 
@@ -30,5 +32,11 @@ internal sealed class MaterialTechniques(string sdk, string project)
         }
 
         return paths;
+    }
+
+    private HashSet<string> ReadShippedShaders()
+    {
+        string path = Path.Combine(sdk, "pc", "raw", "shaderHashes.csv");
+        return File.ReadLines(path).Select(line => line.Split(',')[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 }

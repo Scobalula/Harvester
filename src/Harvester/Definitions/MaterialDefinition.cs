@@ -25,6 +25,7 @@ internal sealed class MaterialDefinition(FieldTargets targets, SourcePaths paths
             if (_techsets.Add(techset))
             {
                 contents.Files.AddRange(technique.Files.Select(path => new SourceFile(techset, path, false)));
+                contents.MissingFiles.AddRange(technique.MissingShaders.Select(shader => new SourceFile(new Asset("shader", shader), shader, false)));
             }
         }
 

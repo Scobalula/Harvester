@@ -1,6 +1,6 @@
 namespace Harvester.Gdt;
 
-internal sealed class MaterialTechniqueReader(string sdk, string project, Dictionary<string, string> paths)
+internal sealed class MaterialTechniqueReader(string sdk, string project, Dictionary<string, string> paths, HashSet<string> shippedShaders)
 {
     public const string Extension = ".techsetdef";
 
@@ -130,8 +130,18 @@ internal sealed class MaterialTechniqueReader(string sdk, string project, Dictio
             folders.Insert(0, directory);
         }
 
-        string? path = folders.Select(folder => Path.GetFullPath(name, folder)).FirstOrDefault(File.Exists);
-        if (path == null || !_technique.Files.Add(path))
+        string path = SourcePaths.FindFirst(name, [.. folders]);
+        if (!File.Exists(path))
+        {
+            if (IsRequired(name))
+            {
+                _technique.MissingShaders.Add(name);
+            }
+
+            return;
+        }
+
+        if (!_technique.Files.Add(path))
         {
             return;
         }
@@ -144,5 +154,11 @@ internal sealed class MaterialTechniqueReader(string sdk, string project, Dictio
                 ReadShader(Path.GetDirectoryName(path), tokens.Value);
             }
         }
+    }
+
+    private bool IsRequired(string shader)
+    {
+        string name = shader.Replace('\\', '/');
+        return !_conditions.Contains(false) && !shippedShaders.Contains(name) && !name.StartsWith("ToolsGfx/", StringComparison.OrdinalIgnoreCase);
     }
 }
