@@ -18,10 +18,13 @@ Harvester export my_package.zpkg soundalias,my_sounds.csv D:\Packs\my_pack
 Harvester export assets.txt D:\Packs\my_pack
 Harvester export --separate first.zpkg second.zpkg D:\Packs\my_packs
 Harvester build D:\Packs\my_pack
+Harvester build --zip D:\Packs\my_pack
 Harvester list xmodel,my_model
 ```
 
-`export` writes the assets to a new folder. `build` turns that folder into a zip. `list` only shows the assets.
+`export` writes the assets to a new folder. `build` turns that folder into a 7z. `list` only shows the assets.
+
+`--zip`, or Build a zip in the window, builds a zip instead. It builds faster, but is larger.
 
 `--separate`, or Separate packs in the window, exports each asset or package to its own pack. What they share goes in a `_shared` pack, which people need as well. Export packs that share content together.
 
@@ -65,6 +68,7 @@ Run `Harvester --help` for all options.
 - [K4os.Compression.LZ4](https://github.com/MiloszKrajewski/K4os.Compression.LZ4) (MIT)
 - [MicroCom](https://github.com/kekekeks/MicroCom) (MIT)
 - [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (MIT)
+- [SharpCompress](https://github.com/adamhathcock/sharpcompress) (MIT)
 - [Skia](https://skia.org) (BSD)
 - [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT)
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) (MIT)

@@ -31,6 +31,9 @@ Copyright (c) 2021 Nikita Tsukanov
 Microsoft.Data.Sqlite (https://github.com/dotnet/efcore)
 Copyright (c) .NET Foundation and Contributors
 
+SharpCompress (https://github.com/adamhathcock/SharpCompress)
+Copyright (c) 2025 Adam Hathcock
+
 Spectre.Console (https://github.com/spectreconsole/spectre.console)
 Copyright (c) 2020 Patrik Svensson, Phil Scott, Nils Andresen
 

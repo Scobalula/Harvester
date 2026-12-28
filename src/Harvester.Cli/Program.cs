@@ -31,7 +31,8 @@ internal static class Program
 
             config.AddCommand<BuildCommand>("build")
                 .WithDescription("Build an exported pack into one file to share.")
-                .WithExample("build", @"D:\Packs\re9_lickers");
+                .WithExample("build", @"D:\Packs\re9_lickers")
+                .WithExample("build", "--zip", @"D:\Packs\re9_lickers");
 
             config.AddCommand<ListCommand>("list")
                 .WithDescription("List the custom content assets use, without exporting it.")

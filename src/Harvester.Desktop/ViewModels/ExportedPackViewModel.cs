@@ -56,6 +56,11 @@ public sealed class ExportedPackViewModel : ObservableObject
     public string Website { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to build a zip instead of a 7z.
+    /// </summary>
+    public bool IsZip { get; set; }
+
+    /// <summary>
     /// Gets the progress of the build.
     /// </summary>
     public ProgressViewModel Progress { get; } = new("Building");
@@ -124,12 +129,13 @@ public sealed class ExportedPackViewModel : ObservableObject
     public async Task Build()
     {
         var packages = _builders.ToDictionary(builder => builder, CreateInfo);
+        var format   = IsZip ? PackageFormat.Zip : PackageFormat.SevenZip;
 
         Error      = null;
         IsBuilding = true;
         try
         {
-            Status = await Progress.Run((progress, cancellationToken) => WritePackages(packages, progress, cancellationToken));
+            Status = await Progress.Run((progress, cancellationToken) => WritePackages(packages, format, progress, cancellationToken));
         }
         catch (OperationCanceledException)
         {
@@ -162,16 +168,16 @@ public sealed class ExportedPackViewModel : ObservableObject
         return IsSingle ? info with { Name = Name.Trim(), Description = GetText(Description) } : info;
     }
 
-    private string WritePackages(Dictionary<PackageBuilder, PackageInfo> packages, IProgress<int> progress, CancellationToken cancellationToken)
+    private string WritePackages(Dictionary<PackageBuilder, PackageInfo> packages, PackageFormat format, IProgress<int> progress, CancellationToken cancellationToken)
     {
         for (int i = 0; i < _builders.Count; i++)
         {
             packages[_builders[i]].Write(_builders[i].InfoPath);
-            _builders[i].Build(new PartialProgress(progress, i, _builders.Count), cancellationToken);
+            _builders[i].Build(format, new PartialProgress(progress, i, _builders.Count), cancellationToken);
         }
 
-        string built = IsSingle ? Path.GetFileName(_builders[0].OutputPath) : $"{_builders.Count} packs";
-        return $"Built {built}, {_builders.Sum(builder => new FileInfo(builder.OutputPath).Length) / 1048576.0:N1} MB";
+        string built = IsSingle ? Path.GetFileName(_builders[0].GetOutputPath(format)) : $"{_builders.Count} packs";
+        return $"Built {built}, {_builders.Sum(builder => new FileInfo(builder.GetOutputPath(format)).Length) / 1048576.0:N1} MB";
     }
 
     private static string? GetText(string text)

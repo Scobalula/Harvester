@@ -3,7 +3,7 @@ using System.IO.Compression;
 namespace Harvester;
 
 /// <summary>
-/// Builds a pack folder into one zip file.
+/// Builds a pack folder into one archive.
 /// </summary>
 public sealed class PackageBuilder
 {
@@ -18,11 +18,6 @@ public sealed class PackageBuilder
     /// Gets the path of the package.json that describes the pack.
     /// </summary>
     public string InfoPath => Path.Combine(PackDirectory, "package.json");
-
-    /// <summary>
-    /// Gets the path the package is written to.
-    /// </summary>
-    public string OutputPath => PackDirectory + ".zip";
 
     /// <summary>
     /// Sets the pack folder to build. Files next to its folders describe the pack, such as a readme.
@@ -55,12 +50,23 @@ public sealed class PackageBuilder
     }
 
     /// <summary>
+    /// Gets the path the package is written to.
+    /// </summary>
+    /// <param name="format">The format of the package.</param>
+    /// <returns>The full path of the package.</returns>
+    public string GetOutputPath(PackageFormat format)
+    {
+        return PackDirectory + (format == PackageFormat.Zip ? ".zip" : ".7z");
+    }
+
+    /// <summary>
     /// Writes the package, replacing an earlier build. Adds a package.json named after the folder if there is none.
     /// </summary>
+    /// <param name="format">The format of the package.</param>
     /// <param name="progress">Receives the percentage that is done.</param>
     /// <param name="cancellationToken">Stops the build and keeps an earlier one.</param>
     /// <returns>The information of the package.</returns>
-    public PackageInfo Build(IProgress<int> progress, CancellationToken cancellationToken)
+    public PackageInfo Build(PackageFormat format, IProgress<int> progress, CancellationToken cancellationToken)
     {
         var options  = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = true };
         var contents = Directory.EnumerateDirectories(PackDirectory).SelectMany(folder => Directory.EnumerateFiles(folder, "*", options)).Order(StringComparer.OrdinalIgnoreCase).ToList();
@@ -76,11 +82,21 @@ public sealed class PackageBuilder
 
         var info         = PackageInfo.Read(InfoPath);
         var details      = Directory.EnumerateFiles(PackDirectory).Where(path => !path.Equals(InfoPath, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase);
-        string temporary = OutputPath + ".tmp";
+        string output    = GetOutputPath(format);
+        string temporary = output + ".tmp";
         try
         {
-            Write(temporary, [InfoPath, .. details, .. contents], progress, cancellationToken);
-            File.Move(temporary, OutputPath, true);
+            string[] paths = [InfoPath, .. details, .. contents];
+            if (format == PackageFormat.Zip)
+            {
+                WriteZip(temporary, paths, progress, cancellationToken);
+            }
+            else
+            {
+                new SevenZipWriter(temporary, paths.Select(path => new SevenZipEntry(path, GetName(path))), progress).Write(cancellationToken);
+            }
+
+            File.Move(temporary, output, true);
         }
         finally
         {
@@ -90,7 +106,12 @@ public sealed class PackageBuilder
         return info;
     }
 
-    private void Write(string output, IReadOnlyList<string> paths, IProgress<int> progress, CancellationToken cancellationToken)
+    private string GetName(string path)
+    {
+        return Path.GetRelativePath(PackDirectory, path).Replace('\\', '/');
+    }
+
+    private void WriteZip(string output, IReadOnlyList<string> paths, IProgress<int> progress, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[BufferSize];
         long total    = paths.Sum(path => new FileInfo(path).Length);
@@ -99,7 +120,7 @@ public sealed class PackageBuilder
         using var archive = ZipFile.Open(output, ZipArchiveMode.Create);
         foreach (string path in paths)
         {
-            var entry = archive.CreateEntry(Path.GetRelativePath(PackDirectory, path).Replace('\\', '/'), CompressionLevel.SmallestSize);
+            var entry = archive.CreateEntry(GetName(path), CompressionLevel.SmallestSize);
             var time  = File.GetLastWriteTime(path);
             if (time.Year is >= 1980 and <= 2107)
             {

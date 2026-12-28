@@ -34,6 +34,7 @@
         <TextBlock Classes="label" Text="Website" />
         <TextBox Grid.Column="1" AutomationProperties.Name="Website" Text="{Binding Website}" />
       </Grid>
+      <CheckBox Margin="80,0,0,0" HorizontalAlignment="Left" Content="Build a zip" ToolTip.Tip="Builds faster than a 7z, but is larger" IsChecked="{Binding IsZip}" IsEnabled="{Binding !IsBuilding}" />
     </StackPanel>
 
     <Border Grid.Row="1" Classes="strip">
