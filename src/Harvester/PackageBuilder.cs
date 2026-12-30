@@ -106,11 +106,6 @@ public sealed class PackageBuilder
         return info;
     }
 
-    internal static bool IsCompressed(string path)
-    {
-        return Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase);
-    }
-
     private string GetName(string path)
     {
         return Path.GetRelativePath(PackDirectory, path).Replace('\\', '/');
@@ -125,7 +120,7 @@ public sealed class PackageBuilder
         using var archive = ZipFile.Open(output, ZipArchiveMode.Create);
         foreach (string path in paths)
         {
-            var entry = archive.CreateEntry(GetName(path), IsCompressed(path) ? CompressionLevel.NoCompression : CompressionLevel.SmallestSize);
+            var entry = archive.CreateEntry(GetName(path), CompressionLevel.SmallestSize);
             var time  = File.GetLastWriteTime(path);
             if (time.Year is >= 1980 and <= 2107)
             {
