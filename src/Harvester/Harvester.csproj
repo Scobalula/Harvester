@@ -8,22 +8,30 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <SQLiteDirectory>$(BaseIntermediateOutputPath)sqlite\$(Configuration)</SQLiteDirectory>
+    <SevenZipDirectory>$(BaseIntermediateOutputPath)7zip\26.06</SevenZipDirectory>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CallOfFile" Version="2026.12.27.1" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
-    <PackageReference Include="SharpCompress" Version="0.50.12" />
     <InternalsVisibleTo Include="Harvester.Catalogue" />
     <InternalsVisibleTo Include="Harvester.Tests" />
     <EmbeddedResource Include="Gdt\*.sql" />
     <EmbeddedResource Include="Gdt\References.json" />
     <EmbeddedResource Include="Stock\ModTools.bin" />
     <None Include="$(SQLiteDirectory)\e_sqlite3.dll" Link="e_sqlite3.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(SevenZipDirectory)\x64\7za.exe" Link="7za.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="BuildSQLite" BeforeTargets="PrepareForBuild" Inputs="BuildSQLite.ps1" Outputs="$(SQLiteDirectory)\e_sqlite3.dll">
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File BuildSQLite.ps1 &quot;$(SQLiteDirectory)&quot;" />
+  </Target>
+
+  <Target Name="Download7Zip" BeforeTargets="PrepareForBuild" Condition="!Exists('$(SevenZipDirectory)\x64\7za.exe')">
+    <DownloadFile SourceUrl="https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z" DestinationFolder="$(SevenZipDirectory)" />
+    <VerifyFileHash File="$(SevenZipDirectory)\7z2606-extra.7z" Algorithm="SHA256" Hash="396c180f12d2247c24b0b1fcd482c6fc2a2700f61211ffede1061dd971f5e104" />
+    <Exec Command="&quot;$(SystemRoot)\System32\tar.exe&quot; -xf 7z2606-extra.7z x64/7za.exe" WorkingDirectory="$(SevenZipDirectory)" />
   </Target>
 </Project>

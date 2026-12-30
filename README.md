@@ -60,6 +60,7 @@ Run `Harvester --help` for all options.
 
 ## Libraries
 
+- [7-Zip](https://github.com/ip7z/7zip) (LGPL 2.1, BSD)
 - [ANGLE](https://github.com/google/angle) (BSD)
 - [Avalonia](https://github.com/AvaloniaUI/Avalonia) (MIT)
 - [CallOfFile](https://github.com/Scobalula/CallOfFile) (MIT)
@@ -68,7 +69,6 @@ Run `Harvester --help` for all options.
 - [K4os.Compression.LZ4](https://github.com/MiloszKrajewski/K4os.Compression.LZ4) (MIT)
 - [MicroCom](https://github.com/kekekeks/MicroCom) (MIT)
 - [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore) (MIT)
-- [SharpCompress](https://github.com/adamhathcock/sharpcompress) (MIT)
 - [Skia](https://skia.org) (BSD)
 - [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT)
 - [Spectre.Console](https://github.com/spectreconsole/spectre.console) (MIT)

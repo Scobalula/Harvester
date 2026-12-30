@@ -6,7 +6,7 @@ namespace Harvester;
 public enum PackageFormat
 {
     /// <summary>
-    /// Creates a solid 7z archive using LZMA compression.
+    /// Creates a solid 7z archive using LZMA2 compression.
     /// </summary>
     SevenZip,
 
